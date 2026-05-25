@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>My Dashboard — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head><body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap">
+  <div class="page-head">
+    <div>
+      <h1><span class="ico" style="background:#e6f0ff;color:#0052cc"><i class="fas fa-tachometer-alt"></i></span> My Dashboard</h1>
+      <p class="page-sub" id="wc">Loading…</p>
+    </div>
+    <a href="../pharmacies.html" class="btn btn-primary"><i class="fas fa-plus"></i> New Order</a>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card blue"><div class="stat-icon"><i class="fas fa-box"></i></div><div><div class="stat-value" id="s1">—</div><div class="stat-label">Total Orders</div></div></div>
+    <div class="stat-card orange"><div class="stat-icon"><i class="fas fa-hourglass-half"></i></div><div><div class="stat-value" id="s2">—</div><div class="stat-label">Pending</div></div></div>
+    <div class="stat-card green"><div class="stat-icon"><i class="fas fa-check-double"></i></div><div><div class="stat-value" id="s3">—</div><div class="stat-label">Delivered</div></div></div>
+    <div class="stat-card teal"><div class="stat-icon"><i class="fas fa-file-medical"></i></div><div><div class="stat-value" id="s4">—</div><div class="stat-label">Prescriptions</div></div></div>
+  </div>
+  <div class="section-title">Quick Actions</div>
+  <div class="quick-grid">
+    <button class="quick-btn" onclick="location.href='../pharmacies.html'"><i class="fas fa-map-marked-alt"></i>Find Pharmacy</button>
+    <button class="quick-btn" onclick="location.href='orders.html'"><i class="fas fa-box"></i>My Orders</button>
+    <button class="quick-btn" onclick="location.href='prescriptions.html'"><i class="fas fa-file-medical"></i>Prescriptions</button>
+    <button class="quick-btn" onclick="location.href='messages.html'"><i class="fas fa-comments"></i>Messages</button>
+  </div>
+  <div class="section-title">Recent Orders</div>
+  <div id="recent"></div>
+</div>
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.1"></script>
+<script>
+function onPageReady(){
+  if(!requireAuth('patient'))return;
+  setText('wc','Welcome back, '+APP.user.full_name+' · '+new Date().toLocaleDateString('en-RW',{weekday:'long',day:'numeric',month:'long'}));
+  load();
+}
+async function load(){
+  var r=await api('get_orders');var orders=r.data||[];
+  setText('s1',orders.length);
+  setText('s2',orders.filter(function(o){return o.status==='pending';}).length);
+  setText('s3',orders.filter(function(o){return o.status==='delivered';}).length);
+  var rxr=await api('get_prescriptions');setText('s4',(rxr.data||[]).length);
+  var el=document.getElementById('recent');
+  var rec=orders.slice(0,5);
+  if(!rec.length){
+    el.innerHTML='<div class="state-box"><i class="fas fa-shopping-cart"></i><p>No orders yet</p><a href="../pharmacies.html" class="btn btn-primary" style="margin-top:14px"><i class="fas fa-map-marked-alt"></i> Browse Pharmacies</a></div>';
+    return;
+  }
+  var sm={pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected',paid:'badge-paid',dispatched:'badge-dispatched',delivered:'badge-delivered',cancelled:'badge-cancelled'};
+  el.innerHTML=rec.map(function(o){
+    return '<div class="card"><div class="card-head">'+
+      '<div><div style="font-weight:800;font-size:14px"><i class="fas fa-receipt" style="color:#0052cc;margin-right:6px"></i>#'+o.id+' — '+esc(o.pharmacy_name)+'</div>'+
+      '<div style="font-size:12px;color:#64748b;margin-top:3px">'+fmtDate(o.created_at)+'</div></div>'+
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+
+        '<span class="badge '+(sm[o.status]||'badge-pending')+'">'+fmtStatus(o.status)+'</span>'+
+        '<span class="badge '+(o.payment_status==='paid'?'badge-paid':'badge-pending')+'">'+fmtStatus(o.payment_status)+'</span>'+
+      '</div></div>'+
+      '<div class="card-body" style="display:flex;justify-content:space-between;align-items:center">'+
+        '<span style="font-size:13px;color:#64748b">'+o.item_count+' item(s)</span>'+
+        '<span style="font-size:18px;font-weight:900;color:#0052cc">'+fmtPrice(o.total_amount)+'</span>'+
+      '</div>'+
+      '<div class="card-foot">'+
+        '<a href="orders.html" class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i> View Orders</a>'+
+        (o.status==='approved'&&o.payment_status!=='paid'?'<a href="orders.html" class="btn btn-primary btn-sm"><i class="fas fa-credit-card"></i> Pay Now</a>':'')+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+</script>
+</body></html>

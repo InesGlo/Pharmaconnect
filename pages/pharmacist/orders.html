@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Patient Orders — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.2">
+<link rel="stylesheet" href="../../css/style.css?v=3.2">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#1e2532;margin:0}
+.ocard{background:#fff;border-radius:14px;border:1px solid #e2e8f0;margin-bottom:18px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.ohead{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px;border-bottom:1px solid #f1f5f9}
+.obody{padding:14px 18px}
+.ofoot{padding:12px 18px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* Items */
+.items-box{border-radius:10px;border:2px solid #e2e8f0;overflow:hidden;margin-bottom:12px;cursor:pointer;transition:border-color .2s}
+.items-box.reviewed{border-color:#86efac;cursor:default}
+.items-box.needs-review{border-color:#93c5fd}
+.items-box-head{padding:9px 14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px}
+.items-box.needs-review .items-box-head{background:#e8f0fe;color:#1e40af}
+.items-box.reviewed .items-box-head{background:#e8f5ee;color:#065f46}
+.items-box:not(.reviewed):not(.needs-review) .items-box-head{background:#f1f5f9;color:#4a5568}
+.item-row{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-top:1px solid #f1f5f9;font-size:13px}
+/* Prescription preview */
+.rx-preview-box{border-radius:10px;border:2px solid #fcd34d;background:#fef9ee;margin-bottom:12px;overflow:hidden}
+.rx-preview-head{padding:9px 14px;background:#fef3c7;font-size:12px;font-weight:700;color:#92400e;display:flex;align-items:center;gap:6px}
+.rx-img{width:100%;max-height:200px;object-fit:contain;display:block;cursor:pointer}
+.rx-img:hover{opacity:.9}
+/* Action section */
+.action-bar{padding:12px 18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1.5px solid #e2e8f0}
+.action-bar.pending-unreviewed{background:#fef9ee;border-top-color:#fcd34d}
+.action-bar.pending-reviewed{background:#e8f5ee;border-top-color:#86efac}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .15s;white-space:nowrap;text-decoration:none}
+.btn-success{background:#0a7c42;color:#fff}.btn-success:hover{background:#065f35}
+.btn-danger{background:#c41e1e;color:#fff}.btn-danger:hover{background:#991515}
+.btn-primary{background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff}
+.btn-ghost{background:#f1f5f9;color:#1e2332;border:1px solid #e2e8f0}.btn-ghost:hover{background:#e2e8f0}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-dis{opacity:.38;cursor:not-allowed;filter:grayscale(.4)}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-pending{background:#fef3c7;color:#92400e}.badge-approved{background:#d1fae5;color:#065f46}
+.badge-rejected{background:#fee2e2;color:#991b1b}.badge-paid{background:#dbeafe;color:#1e40af}
+.badge-dispatched{background:#e0f2fe;color:#075985}.badge-delivered{background:#d1fae5;color:#065f46}
+.badge-cancelled{background:#f1f5f9;color:#475569}.badge-unpaid{background:#fef3c7;color:#92400e}
+.select{padding:9px 13px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:inherit;background:#fff;outline:none;cursor:pointer;color:#1e2332}
+.form-ctrl{width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;color:#1e2332;background:#fff;outline:none;transition:border-color .2s;box-sizing:border-box}
+.form-ctrl:focus{border-color:#0052cc}
+.backdrop{position:fixed;inset:0;z-index:999;background:rgba(10,15,30,.55);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.22)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid #e2e8f0;font-weight:800;font-size:15px}
+.modal-close{width:30px;height:30px;border-radius:8px;background:none;border:none;font-size:18px;cursor:pointer;color:#64748b;display:flex;align-items:center;justify-content:center}
+.lightbox{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox.show{display:flex}
+.lightbox img{max-width:92vw;max-height:92vh;border-radius:8px;object-fit:contain}
+</style>
+</head><body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div>
+      <h1 style="font-size:22px;font-weight:800;color:#0b0f1a;display:flex;align-items:center;gap:10px;margin:0">
+        <span style="width:38px;height:38px;background:#e8f0fe;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#0052cc"><i class="fas fa-clipboard-list"></i></span>
+        Patient Orders
+      </h1>
+      <p style="font-size:13px;color:#64748b;margin-top:4px">Click on order items to review them, then approve or reject</p>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="load()"><i class="fas fa-sync-alt"></i> Refresh</button>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <select class="select" id="sf" onchange="load()">
+      <option value="">All Orders</option>
+      <option value="pending">⏳ Pending</option>
+      <option value="approved">✅ Approved</option>
+      <option value="paid">💳 Paid</option>
+      <option value="dispatched">🚚 Dispatched</option>
+      <option value="delivered">✔️ Delivered</option>
+      <option value="rejected">❌ Rejected</option>
+      <option value="cancelled">🚫 Cancelled</option>
+    </select>
+  </div>
+  <div id="list"></div>
+</div>
+
+<!-- Reject Modal -->
+<div class="backdrop" id="rej-modal" style="display:none">
+  <div class="modal">
+    <div class="modal-head"><span style="color:#c41e1e"><i class="fas fa-times-circle"></i> Reject Order</span><button class="modal-close" onclick="cm('rej-modal')">&times;</button></div>
+    <div style="padding:22px">
+      <input type="hidden" id="rej-id">
+      <p style="font-size:14px;color:#4a5568;margin-bottom:12px">Give the patient a clear reason:</p>
+      <textarea id="rej-reason" class="form-ctrl" rows="3" placeholder="e.g. Out of stock, prescription not valid, item unavailable…"></textarea>
+      <button class="btn btn-danger" style="width:100%;justify-content:center;margin-top:14px" onclick="submitRej()"><i class="fas fa-times"></i> Confirm Rejection</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox for prescription image -->
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('show')">
+  <img id="lb-img" src="" alt="Prescription">
+  <div style="position:absolute;top:16px;right:20px;color:#fff;font-size:28px;cursor:pointer" onclick="document.getElementById('lightbox').classList.remove('show')">✕</div>
+</div>
+
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.2"></script>
+<script>
+var REVIEWED = new Set();
+
+function onPageReady(){
+  if(!requireAuth('pharmacist'))return;
+  api('mark_orders_seen').then(function(){
+    var ob=document.getElementById('orders-badge'); if(ob)ob.style.display='none';
+  });
+  load();
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('lightbox').classList.remove('show');});
+}
+
+function cm(id){document.getElementById(id).style.display='none';}
+
+function markReviewed(oid){
+  oid=String(oid);
+  REVIEWED.add(oid);
+  // Update the items box style
+  var box=document.getElementById('ibox-'+oid);
+  var actionBar=document.getElementById('abar-'+oid);
+  var notice=document.getElementById('notice-'+oid);
+  var ab=document.getElementById('ab-'+oid);
+  var rb=document.getElementById('rb-'+oid);
+  if(box){box.classList.remove('needs-review');box.classList.add('reviewed');box.style.cursor='default';
+    var bhead=box.querySelector('.items-box-head');
+    if(bhead)bhead.innerHTML='<i class="fas fa-check-circle" style="color:#065f46"></i> Items reviewed';
+  }
+  if(actionBar){actionBar.className='action-bar pending-reviewed';}
+  if(notice)notice.innerHTML='<i class="fas fa-check-circle" style="color:#065f46"></i> <strong>Reviewed</strong> — you can now approve or reject this order';
+  if(ab){ab.classList.remove('btn-dis');}
+  if(rb){rb.classList.remove('btn-dis');}
+}
+
+async function load(){
+  var el=document.getElementById('list');
+  el.innerHTML='<div style="text-align:center;padding:40px;color:#8896ab"><i class="fas fa-spinner fa-spin" style="font-size:28px;display:block;margin-bottom:10px"></i>Loading…</div>';
+  var r=await api('get_ph_orders',{status:val('sf')});
+  var orders=r.data||[];
+  if(!r.success){el.innerHTML='<div style="text-align:center;padding:40px;color:#c41e1e"><i class="fas fa-exclamation-circle" style="font-size:32px;display:block;margin-bottom:10px"></i>'+esc(r.message)+'</div>';return;}
+  if(!orders.length){el.innerHTML='<div style="text-align:center;padding:60px 20px;color:#8896ab"><i class="fas fa-clipboard" style="font-size:40px;display:block;margin-bottom:14px;color:#c8d2e0"></i><div style="font-size:16px;font-weight:700;color:#4a5568">No orders found</div></div>';return;}
+
+  var cancelled=orders.filter(function(o){return o.status==='cancelled';});
+  var html='';
+  if(cancelled.length&&(!val('sf')||val('sf')===''))
+    html+='<div style="background:#fef9ee;border:1.5px solid #f59e0b;border-radius:12px;padding:13px 18px;margin-bottom:16px;display:flex;align-items:center;gap:12px"><div style="font-size:22px">⚠️</div><div><div style="font-weight:800;color:#92400e">'+cancelled.length+' order'+(cancelled.length>1?'s':'')+' cancelled by patient'+(cancelled.length>1?'s':'')+'</div><div style="font-size:12px;color:#b45309;margin-top:2px">Messages for those orders were automatically removed.</div></div></div>';
+
+  var sm={pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected',paid:'badge-paid',dispatched:'badge-dispatched',delivered:'badge-delivered',cancelled:'badge-cancelled'};
+
+  orders.forEach(function(o){
+    var oid=String(o.id);
+    var reviewed=REVIEWED.has(oid);
+    var isPending=o.status==='pending';
+    var isCancelled=o.status==='cancelled';
+
+    // Build action bar
+    var abarClass='action-bar';
+    var abarHtml='';
+    if(isPending){
+      abarClass='action-bar '+(reviewed?'pending-reviewed':'pending-unreviewed');
+      var dis=reviewed?'':'btn-dis';
+      abarHtml=
+        '<div id="notice-'+o.id+'" style="flex:1;font-size:13px;font-weight:600;color:'+(reviewed?'#065f46':'#92400e')+'">'+(reviewed?'<i class="fas fa-check-circle"></i> Reviewed — approve or reject below':'<i class="fas fa-eye"></i> Review order items above first')+'</div>'+
+        '<button class="btn btn-success btn-sm '+dis+'" id="ab-'+o.id+'" onclick="doApprove('+o.id+')" title="'+(reviewed?'Approve this order':'Review items first')+'" style="min-width:90px"><i class="fas fa-check"></i> Approve</button>'+
+        '<button class="btn btn-danger btn-sm '+dis+'" id="rb-'+o.id+'" onclick="doReject('+o.id+')" title="'+(reviewed?'Reject this order':'Review items first')+'" style="min-width:80px"><i class="fas fa-times"></i> Reject</button>';
+    } else if(o.status==='paid'){
+      abarHtml='<button class="btn btn-primary btn-sm" onclick="upd('+o.id+',\'dispatched\')"><i class="fas fa-truck"></i> Mark Dispatched</button><a class="btn btn-ghost btn-sm" href="messages.html"><i class="fas fa-comments"></i> Message</a>';
+    } else if(o.status==='dispatched'){
+      abarHtml='<button class="btn btn-success btn-sm" onclick="upd('+o.id+',\'delivered\')"><i class="fas fa-check-double"></i> Mark Delivered</button><a class="btn btn-ghost btn-sm" href="messages.html"><i class="fas fa-comments"></i> Message</a>';
+    } else if(o.status==='approved'){
+      abarHtml='<span style="font-size:12px;font-weight:600;color:#065f46;background:#d1fae5;padding:5px 12px;border-radius:8px">✅ Approved — awaiting payment</span><a class="btn btn-ghost btn-sm" href="messages.html"><i class="fas fa-comments"></i> Message</a>';
+    } else if(isCancelled){
+      abarHtml='<span style="font-size:12px;font-weight:600;color:#b45309;background:#fef3c7;padding:5px 12px;border-radius:8px"><i class="fas fa-ban"></i> Cancelled by patient</span>';
+    } else {
+      abarHtml='<span style="font-size:12px;font-weight:600;color:#4a5568">'+fmtStatus(o.status)+(o.rejection_reason?' — <em>'+esc(o.rejection_reason)+'</em>':'')+'</span>';
+    }
+
+    html+='<div class="ocard" style="'+(isCancelled?'opacity:.75;border-left:3px solid #f59e0b;':'')+'">'+
+      '<div class="ohead">'+
+        '<div>'+
+          '<div style="font-weight:800;font-size:15px;color:#0b0f1a"><i class="fas fa-receipt" style="color:#0052cc;margin-right:6px"></i>Order #'+o.id+' — '+esc(o.patient_name)+'</div>'+
+          '<div style="font-size:12px;color:#4a5568;margin-top:3px">'+
+            '<i class="fas fa-phone" style="color:#8896ab"></i> '+esc(o.patient_phone||'N/A')+
+            ' · '+fmtDate(o.created_at)+
+            (o.delivery_address?' · 📍 '+esc(o.delivery_address):'')+
+          '</div>'+
+        '</div>'+
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">'+
+          '<span class="badge '+(sm[o.status]||'badge-pending')+'">'+fmtStatus(o.status)+'</span>'+
+          '<span class="badge '+(o.payment_status==='paid'?'badge-paid':'badge-unpaid')+'">'+fmtStatus(o.payment_status)+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="obody">'+
+        // Items box - click to review
+        '<div class="items-box '+(isPending&&!reviewed?'needs-review':reviewed?'reviewed':'')+'" id="ibox-'+o.id+'" onclick="'+(isPending&&!reviewed?'markReviewed('+o.id+')':'')+'" >'+
+          '<div class="items-box-head">'+
+            (isPending&&!reviewed?'<i class="fas fa-eye"></i> Click here to review order items':
+             reviewed?'<i class="fas fa-check-circle" style="color:#065f46"></i> Items reviewed':
+             '<i class="fas fa-list"></i> Order Items')+
+          '</div>'+
+          '<div id="items-'+o.id+'"><div style="padding:12px 14px;text-align:center;color:#8896ab;font-size:12px"><i class="fas fa-spinner fa-spin"></i> Loading…</div></div>'+
+        '</div>'+
+        // Total
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid #e2e8f0">'+
+          '<span style="font-size:13px;color:#64748b">'+o.item_count+' item(s)</span>'+
+          '<span style="font-size:22px;font-weight:900;color:#0052cc">'+fmtPrice(o.total_amount)+'</span>'+
+        '</div>'+
+      '</div>'+
+      // Prescription box (loaded dynamically if exists)
+      '<div id="rx-box-'+o.id+'"></div>'+
+      // Action bar
+      '<div class="'+abarClass+'" id="abar-'+o.id+'">'+abarHtml+'</div>'+
+    '</div>';
+  });
+
+  el.innerHTML=html;
+  orders.forEach(function(o){loadOrderDetail(o.id,o.status==='pending'&&!REVIEWED.has(String(o.id)));});
+}
+
+async function loadOrderDetail(oid,isPendingUnreviewed){
+  var r=await api('get_order_detail',{order_id:oid});
+  // Render items
+  var ibox=document.getElementById('items-'+oid); if(!ibox)return;
+  var items=r.items||[];
+  if(!items.length){ibox.innerHTML='<div style="padding:12px 14px;font-size:13px;color:#8896ab">No items found</div>';return;}
+  ibox.innerHTML=items.map(function(i){
+    return '<div class="item-row">'+
+      '<div style="display:flex;align-items:center;gap:8px">'+
+        '<span style="width:26px;height:26px;background:#e8f0fe;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px">💊</span>'+
+        '<div><div style="font-weight:700">'+esc(i.medicine_name)+'</div>'+
+        '<div style="font-size:11px;color:#8896ab">'+esc(i.dosage_form||'')+(i.strength?' · '+esc(i.strength):'')+'</div></div>'+
+        (i.requires_prescription?'<span style="font-size:10px;font-weight:700;background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:10px">Rx</span>':'<span style="font-size:10px;font-weight:700;background:#d1fae5;color:#065f46;padding:2px 7px;border-radius:10px">OTC</span>')+
+      '</div>'+
+      '<div style="text-align:right"><div style="font-weight:800;color:#0052cc">'+fmtPrice(i.subtotal)+'</div><div style="font-size:11px;color:#8896ab">×'+i.quantity+'</div></div>'+
+    '</div>';
+  }).join('');
+
+  if(isPendingUnreviewed){
+    ibox.innerHTML+='<div style="padding:8px 14px;font-size:11px;color:#1e40af;text-align:center;background:#e8f0fe"><i class="fas fa-mouse-pointer"></i> Click box or the Approve/Reject buttons when ready</div>';
+    // Auto-enable after 3 seconds of items being visible
+    setTimeout(function(){ markReviewed(oid); }, 3000);
+  }
+
+  // Render prescription if attached
+  var rxBox=document.getElementById('rx-box-'+oid);
+  if(rxBox&&r.prescription){
+    var p=r.prescription;
+    var isPDF=p.file_path&&p.file_path.toLowerCase().indexOf('.pdf')>-1;
+    var fileUrl=window._BASE+(p.file_path||'');
+    var statusColor={approved:'#065f46',pending:'#92400e',rejected:'#991b1b'}[p.status]||'#92400e';
+    var statusBg={approved:'#e8f5ee',pending:'#fef3c7',rejected:'#fee2e2'}[p.status]||'#fef3c7';
+    rxBox.innerHTML=
+      '<div class="rx-preview-box" style="margin:0 18px 14px">'+
+        '<div class="rx-preview-head"><i class="fas fa-file-medical"></i> Prescription Attached — '+
+          '<span style="color:'+statusColor+';background:'+statusBg+';padding:2px 8px;border-radius:10px;font-size:10px">'+p.status.toUpperCase()+'</span>'+
+        '</div>'+
+        (isPDF?
+          '<div style="padding:12px 14px;display:flex;align-items:center;gap:10px">'+
+            '<i class="fas fa-file-pdf" style="font-size:28px;color:#c41e1e"></i>'+
+            '<a href="'+fileUrl+'" target="_blank" class="btn btn-primary btn-sm"><i class="fas fa-external-link-alt"></i> Open PDF Prescription</a>'+
+          '</div>':
+          '<img class="rx-img" src="'+fileUrl+'" alt="Prescription" onclick="openLb(\''+fileUrl+'\')" onerror="this.src=\'\';this.alt=\'Image not found\'" title="Click to view full size">'+
+          '<div style="padding:6px 14px;font-size:11px;color:#92400e;background:#fef3c7">🔍 Click image to view full size · Status: '+p.status+(p.pharmacist_notes?' · Note: '+esc(p.pharmacist_notes):'')+'</div>'
+        )+
+        (p.notes?'<div style="padding:8px 14px;font-size:12px;color:#4a5568;border-top:1px solid #fcd34d"><i class="fas fa-sticky-note" style="color:#f59e0b"></i> Patient note: '+esc(p.notes)+'</div>':'')+
+      '</div>';
+  }
+}
+
+function openLb(url){
+  document.getElementById('lb-img').src=url;
+  document.getElementById('lightbox').classList.add('show');
+}
+
+function doApprove(oid){
+  if(!REVIEWED.has(String(oid))){toast('Please review the order items first — click on the items box above','error');return;}
+  upd(oid,'approved');
+}
+function doReject(oid){
+  if(!REVIEWED.has(String(oid))){toast('Please review the order items first — click on the items box above','error');return;}
+  document.getElementById('rej-id').value=oid;
+  document.getElementById('rej-reason').value='';
+  document.getElementById('rej-modal').style.display='flex';
+}
+async function upd(id,status){
+  var r=await api('update_order_status',{order_id:id,status:status});
+  if(r.success){toast('Order '+status+' ✅','success');load();}else toast(r.message,'error');
+}
+async function submitRej(){
+  var id=document.getElementById('rej-id').value;
+  var reason=document.getElementById('rej-reason').value.trim();
+  if(!reason){toast('Please provide a reason','error');return;}
+  var r=await api('update_order_status',{order_id:id,status:'rejected',reason:reason});
+  if(r.success){toast('Order rejected','success');cm('rej-modal');load();}else toast(r.message,'error');
+}
+</script>
+</body></html>

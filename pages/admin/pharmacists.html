@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Pharmacists — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head><body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap">
+  <div class="page-head">
+    <div><h1><span class="ico" style="background:#e0f2fe;color:#0891b2"><i class="fas fa-user-md"></i></span> Pharmacists</h1>
+    <p class="page-sub">All pharmacists using the system and their assigned pharmacies</p></div>
+    <button class="btn btn-ghost btn-sm" onclick="load()"><i class="fas fa-sync-alt"></i> Refresh</button>
+  </div>
+  <div id="list"></div>
+</div>
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.1"></script>
+<script>
+function onPageReady(){if(!requireAuth("admin"))return;load();}
+async function load(){
+  var el=document.getElementById("list");
+  el.innerHTML="<div class='state-box'><i class='fas fa-spinner fa-spin'></i><p>Loading pharmacists…</p></div>";
+  var r=await api("admin_users",{role:"pharmacist"});var phs=r.data||[];
+  var rp=await api("admin_pharmacies");var pharms=rp.data||[];
+  if(!phs.length){el.innerHTML="<div class='state-box'><i class='fas fa-user-md'></i><p>No pharmacists registered yet</p></div>";return;}
+  el.innerHTML=phs.map(function(u){
+    var ph=pharms.find(function(p){return p.pharmacist_id==u.id;});
+    return "<div class='card'>"+
+      "<div class='card-head'>"+
+        "<div style='display:flex;align-items:center;gap:14px'>"+
+          "<div style='width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;flex-shrink:0'>"+u.full_name.charAt(0).toUpperCase()+"</div>"+
+          "<div>"+
+            "<div style='font-weight:800;font-size:15px;color:#0b0f1a'>"+esc(u.full_name)+"</div>"+
+            "<div style='font-size:13px;color:#4a5568;margin-top:2px'><i class='fas fa-envelope' style='color:#8896ab'></i> "+esc(u.email)+"</div>"+
+            "<div style='font-size:13px;color:#4a5568;margin-top:1px'><i class='fas fa-phone' style='color:#8896ab'></i> "+esc(u.phone||"Not provided")+"</div>"+
+          "</div>"+
+        "</div>"+
+        "<span class='badge "+(u.is_active?"badge-approved":"badge-cancelled")+"'>"+(u.is_active?"Active":"Suspended")+"</span>"+
+      "</div>"+
+      "<div class='card-body'>"+
+        "<div style='background:"+(ph?"#e8f5ee":"#fdeaea")+";border-radius:10px;padding:12px 16px'>"+
+          "<div style='font-size:12px;font-weight:700;color:#8896ab;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px'>Assigned Pharmacy</div>"+
+          (ph?
+            "<div style='font-weight:800;font-size:15px;color:#0a7c42'>"+esc(ph.name)+"</div>"+
+            "<div style='font-size:13px;color:#4a5568;margin-top:3px'><i class='fas fa-map-marker-alt' style='color:#8896ab'></i> "+esc(ph.address)+" &nbsp;·&nbsp; "+esc(ph.city)+"</div>"+
+            "<div style='font-size:12px;color:#4a5568;margin-top:2px'><i class='fas fa-clock' style='color:#8896ab'></i> "+esc(ph.opening_hours||"")+"</div>":
+            "<div style='color:#c41e1e;font-weight:700'><i class='fas fa-exclamation-circle'></i> No pharmacy assigned</div>"+
+            "<div style='font-size:12px;color:#4a5568;margin-top:3px'>Go to Pharmacies → Assign to set this pharmacist's pharmacy</div>"
+          )+
+        "</div>"+
+      "</div>"+
+      "<div class='card-foot'>"+
+        "<a href='pharmacies.html' class='btn btn-ghost btn-sm'><i class='fas fa-hospital-alt'></i> Manage Pharmacies</a>"+
+        "<a href='users.html' class='btn btn-ghost btn-sm'><i class='fas fa-users'></i> Manage Users</a>"+
+      "</div>"+
+    "</div>";
+  }).join("");
+}
+</script>
+</body></html>

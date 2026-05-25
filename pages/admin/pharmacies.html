@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Manage Pharmacies — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="../../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head><body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap">
+  <div class="page-head">
+    <div><h1><span class="ico" style="background:#fef3c7;color:#b45309"><i class="fas fa-hospital-alt"></i></span> Pharmacies</h1>
+    <p class="page-sub">Manage all 12 pharmacies — assign pharmacists, activate/deactivate</p></div>
+    <button class="btn btn-primary" onclick="openForm(null)"><i class="fas fa-plus"></i> Add Pharmacy</button>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap">
+    <select class="select" id="cf" onchange="load()">
+      <option value="">All Cities</option>
+      <option value="Kigali">🏙️ Kigali</option>
+      <option value="Musanze">🏔️ Musanze</option>
+    </select>
+    <select class="select" id="af" onchange="load()">
+      <option value="">All Status</option>
+      <option value="1">Active Only</option>
+      <option value="0">Inactive Only</option>
+    </select>
+  </div>
+  <div id="list"></div>
+</div>
+
+<!-- Pharmacy Form Modal -->
+<div class="modal-backdrop" id="ph-modal" style="display:none">
+  <div class="modal modal-lg"><div class="modal-header"><span id="ph-title"><i class="fas fa-hospital-alt" style="color:#0052cc"></i> Add Pharmacy</span><button class="modal-close" onclick="cm('ph-modal')">&times;</button></div>
+  <div class="modal-body"><input type="hidden" id="ph-id">
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Name *</label><input type="text" id="ph-name" class="form-ctrl" placeholder="Musanze Central Pharmacy"></div>
+      <div class="form-group"><label class="form-label">City *</label><select id="ph-city" class="form-ctrl"><option value="Musanze">Musanze</option><option value="Kigali">Kigali</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Address *</label><input type="text" id="ph-addr" class="form-ctrl" placeholder="KN 2 Ave, Musanze Town Centre"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Phone</label><input type="tel" id="ph-phone" class="form-ctrl" placeholder="+250 788 000 000"></div>
+      <div class="form-group"><label class="form-label">Email</label><input type="email" id="ph-email" class="form-ctrl" placeholder="pharmacy@example.com"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Latitude *</label><input type="number" id="ph-lat" class="form-ctrl" step="any" placeholder="-1.4990"></div>
+      <div class="form-group"><label class="form-label">Longitude *</label><input type="number" id="ph-lng" class="form-ctrl" step="any" placeholder="29.6350"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Opening Hours</label><input type="text" id="ph-hours" class="form-ctrl" placeholder="Mon-Sat 7AM-9PM"></div>
+      <div class="form-group"><label class="form-label">License No.</label><input type="text" id="ph-lic" class="form-ctrl" placeholder="LIC-MSZ-001"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><textarea id="ph-desc" class="form-ctrl" rows="2" placeholder="Brief description"></textarea></div>
+    <button class="btn btn-primary btn-full" onclick="savePh()"><i class="fas fa-save"></i> Save Pharmacy</button>
+  </div></div>
+</div>
+
+<!-- Assign Pharmacist Modal -->
+<div class="modal-backdrop" id="asgn-modal" style="display:none">
+  <div class="modal"><div class="modal-header"><span><i class="fas fa-user-md" style="color:#0052cc"></i> Assign Pharmacist</span><button class="modal-close" onclick="cm('asgn-modal')">&times;</button></div>
+  <div class="modal-body"><input type="hidden" id="asgn-pid">
+    <p style="font-size:13px;color:#4a5568;margin-bottom:14px" id="asgn-pname"></p>
+    <div class="form-group"><label class="form-label">Select Pharmacist</label>
+      <select id="asgn-uid" class="form-ctrl"></select>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doAssign()"><i class="fas fa-user-check"></i> Assign Pharmacist</button>
+  </div></div>
+</div>
+
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.1"></script>
+<script>
+var allPhs=[], allPharmacists=[];
+function onPageReady(){if(!requireAuth('admin'))return;load();}
+function cm(id){document.getElementById(id).style.display='none';}
+
+async function load(){
+  var el=document.getElementById('list');
+  el.innerHTML='<div class="state-box"><i class="fas fa-spinner fa-spin"></i><p>Loading pharmacies…</p></div>';
+  var r=await api('admin_pharmacies'); allPhs=r.data||[];
+  var ru=await api('admin_users',{role:'pharmacist'}); allPharmacists=ru.data||[];
+  var city=val('cf'), af=val('af');
+  var list=allPhs.filter(function(p){
+    if(city&&p.city!==city)return false;
+    if(af===''||af===null||af===undefined)return true;
+    return String(p.is_active)===af;
+  });
+  if(!list.length){el.innerHTML='<div class="state-box"><i class="fas fa-hospital-alt"></i><p>No pharmacies found</p></div>';return;}
+  el.innerHTML=list.map(function(ph){
+    var ph_obj=allPharmacists.find(function(u){return u.id==ph.pharmacist_id;});
+    var hasPharm=!!ph.pharmacist_name;
+    return '<div class="card">'+
+      '<div class="card-head">'+
+        '<div style="flex:1">'+
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'+
+            '<span style="font-weight:800;font-size:15px;color:#0b0f1a">'+esc(ph.name)+'</span>'+
+            '<span class="badge '+(ph.city==='Kigali'?'badge-paid':'badge-approved')+'" style="font-size:10px">'+esc(ph.city)+'</span>'+
+            '<span class="badge '+(ph.is_active?'badge-approved':'badge-cancelled')+'">'+( ph.is_active?'Active':'Inactive')+'</span>'+
+          '</div>'+
+          '<div style="font-size:13px;color:#4a5568"><i class="fas fa-map-marker-alt" style="color:#8896ab"></i> '+esc(ph.address)+'</div>'+
+          '<div style="font-size:12px;color:#8896ab;margin-top:3px">'+
+            (ph.phone?'<i class="fas fa-phone"></i> '+esc(ph.phone)+' &nbsp;':'') +
+            (ph.opening_hours?'<i class="fas fa-clock"></i> '+esc(ph.opening_hours):'') +
+          '</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card-body">'+
+        '<div style="background:'+(hasPharm?'#e8f5ee':'#fdeaea')+';border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">'+
+          '<div>'+
+            '<div style="font-size:11px;font-weight:700;color:#8896ab;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Assigned Pharmacist</div>'+
+            (hasPharm?
+              '<div style="font-weight:800;color:#0a7c42;font-size:14px"><i class="fas fa-user-md"></i> '+esc(ph.pharmacist_name)+'</div>':
+              '<div style="color:#c41e1e;font-weight:700;font-size:13px"><i class="fas fa-exclamation-circle"></i> No pharmacist assigned</div>')+
+          '</div>'+
+          '<button class="btn btn-ghost btn-sm" onclick="openAssign('+ph.id+',\''+esc(ph.name)+'\')">'+
+            '<i class="fas fa-user-md"></i> '+(hasPharm?'Change':'Assign')+' Pharmacist</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card-foot">'+
+        '<button class="btn btn-ghost btn-sm" onclick=\'openForm('+JSON.stringify(ph).replace(/\'/g,"&#39;")+')\'><i class="fas fa-edit"></i> Edit</button>'+
+        '<button class="btn '+(ph.is_active?'btn-warning':'btn-success')+' btn-sm" onclick="toggle('+ph.id+')">'+(ph.is_active?'<i class="fas fa-ban"></i> Deactivate':'<i class="fas fa-check"></i> Activate')+'</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function openForm(ph){
+  var fields=['ph-id','ph-name','ph-addr','ph-phone','ph-email','ph-lat','ph-lng','ph-hours','ph-desc','ph-lic'];
+  fields.forEach(function(id){document.getElementById(id).value='';});
+  if(ph){
+    document.getElementById('ph-id').value=ph.id||'';
+    document.getElementById('ph-name').value=ph.name||'';
+    document.getElementById('ph-city').value=ph.city||'Musanze';
+    document.getElementById('ph-addr').value=ph.address||'';
+    document.getElementById('ph-phone').value=ph.phone||'';
+    document.getElementById('ph-email').value=ph.email||'';
+    document.getElementById('ph-lat').value=ph.latitude||'';
+    document.getElementById('ph-lng').value=ph.longitude||'';
+    document.getElementById('ph-hours').value=ph.opening_hours||'';
+    document.getElementById('ph-desc').value=ph.description||'';
+    document.getElementById('ph-lic').value=ph.license_number||'';
+    document.getElementById('ph-title').innerHTML='<i class="fas fa-edit" style="color:#0052cc"></i> Edit: '+esc(ph.name);
+  } else {
+    document.getElementById('ph-title').innerHTML='<i class="fas fa-plus" style="color:#0052cc"></i> Add Pharmacy';
+  }
+  document.getElementById('ph-modal').style.display='flex';
+}
+
+async function savePh(){
+  var r=await api('admin_save_pharmacy',{
+    id:val('ph-id'),name:val('ph-name'),city:val('ph-city'),address:val('ph-addr'),
+    phone:val('ph-phone'),email:val('ph-email'),latitude:val('ph-lat'),longitude:val('ph-lng'),
+    opening_hours:val('ph-hours'),description:val('ph-desc'),license_number:val('ph-lic')
+  });
+  if(r.success){toast(r.message+' ✅','success');cm('ph-modal');load();}
+  else toast(r.message,'error');
+}
+
+async function toggle(id){
+  var r=await api('admin_toggle_pharmacy',{pharmacy_id:id});
+  if(r.success){toast(r.message,'success');load();}else toast(r.message,'error');
+}
+
+async function openAssign(pid,pname){
+  document.getElementById('asgn-pid').value=pid;
+  document.getElementById('asgn-pname').innerHTML='<i class="fas fa-hospital-alt" style="color:#0052cc"></i> <strong>'+esc(pname)+'</strong>';
+  document.getElementById('asgn-uid').innerHTML=
+    '<option value="">— Remove pharmacist assignment —</option>'+
+    allPharmacists.map(function(u){
+      return '<option value="'+u.id+'">'+esc(u.full_name)+' ('+esc(u.email)+')</option>';
+    }).join('');
+  document.getElementById('asgn-modal').style.display='flex';
+}
+
+async function doAssign(){
+  var r=await api('admin_assign_pharmacist',{pharmacy_id:val('asgn-pid'),pharmacist_id:val('asgn-uid')});
+  if(r.success){toast(r.message+' ✅','success');cm('asgn-modal');load();}
+  else toast(r.message,'error');
+}
+</script>
+</body></html>

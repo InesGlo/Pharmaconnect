@@ -1,0 +1,199 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Admin Dashboard — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../../css/style.css?v=3.1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f0f4f8;color:#1e2532;margin:0;display:flex;flex-direction:column;min-height:100vh}
+
+/* TOP HEADER — logo + user + logout only */
+.adm-topbar{position:fixed;top:0;left:0;right:0;z-index:200;height:60px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;padding:0 24px;gap:16px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.adm-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;color:#0052cc;text-decoration:none}
+.adm-logo .lm{width:36px;height:36px;background:linear-gradient(135deg,#0052cc,#1a6bff);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.adm-logo .lt{line-height:1.2}
+.adm-logo .lt span{font-size:10px;font-weight:500;color:#64748b;display:block}
+.adm-topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.adm-user-chip{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#1e2532}
+.adm-user-av{width:34px;height:34px;border-radius:50%;background:#0052cc;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0}
+.adm-logout-btn{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:7px 13px;font-size:12px;font-weight:700;color:#64748b;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s}
+.adm-logout-btn:hover{background:#fee2e2;border-color:#fca5a5;color:#dc2626}
+
+/* LAYOUT — sidebar + main */
+.adm-layout{display:flex;margin-top:60px;min-height:calc(100vh - 60px)}
+
+/* SIDEBAR */
+.adm-sidebar{width:220px;background:#0b1a3e;flex-shrink:0;position:fixed;top:60px;left:0;bottom:0;display:flex;flex-direction:column;padding:20px 0;overflow-y:auto;z-index:100}
+.adm-sidebar-label{font-size:10px;font-weight:700;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;padding:0 20px;margin:16px 0 6px}
+.adm-sidebar-label:first-child{margin-top:0}
+.adm-nav-link{display:flex;align-items:center;gap:11px;padding:10px 20px;font-size:13px;font-weight:600;color:rgba(255,255,255,.65);text-decoration:none;transition:all .15s;border-left:3px solid transparent}
+.adm-nav-link:hover{background:rgba(255,255,255,.07);color:#fff;border-left-color:rgba(255,255,255,.3)}
+.adm-nav-link.active{background:rgba(0,82,204,.35);color:#fff;border-left-color:#1a6bff}
+.adm-nav-link i{width:18px;text-align:center;font-size:14px;flex-shrink:0}
+
+/* MAIN CONTENT */
+.adm-main{margin-left:220px;flex:1;padding:28px 28px 60px}
+
+/* PAGE HEAD */
+.adm-page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.adm-page-head h1{font-size:22px;font-weight:800;color:#0b0f1a;display:flex;align-items:center;gap:10px}
+.adm-page-head h1 .ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;background:#ede9fe;color:#7c3aed;flex-shrink:0}
+.adm-page-sub{font-size:13px;color:#64748b;margin-top:2px}
+
+/* STATS GRID — 2 rows of 4 */
+.adm-stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.adm-stat-card{background:#fff;border-radius:14px;border:1px solid #e2e8f0;padding:18px 20px;display:flex;align-items:center;gap:14px;box-shadow:0 1px 4px rgba(0,0,0,.05);transition:box-shadow .2s}
+.adm-stat-card:hover{box-shadow:0 4px 16px rgba(0,82,204,.1)}
+.adm-stat-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:#e8f0fe;color:#0052cc}
+.adm-stat-val{font-size:26px;font-weight:900;color:#0b0f1a;line-height:1}
+.adm-stat-lbl{font-size:12px;color:#64748b;margin-top:2px;font-weight:500}
+
+/* Section titles */
+.adm-section-title{font-size:14px;font-weight:700;color:#0b0f1a;margin:24px 0 12px;display:flex;align-items:center;gap:8px}
+.adm-section-title::after{content:'';flex:1;height:1px;background:#e2e8f0;margin-left:8px}
+
+/* keep existing table styles working */
+.tbl-wrap{overflow-x:auto;background:#fff;border-radius:12px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#f8fafc;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748b;padding:10px 14px;text-align:left;border-bottom:1px solid #e2e8f0}
+tbody td{padding:11px 14px;border-bottom:1px solid #f1f5f9;color:#1e2532}
+tbody tr:last-child td{border-bottom:none}
+.state-box{text-align:center;padding:48px 20px;color:#64748b}
+.state-box i{font-size:32px;margin-bottom:12px;display:block;color:#cbd5e1}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-pending{background:#fef3c7;color:#d97706}
+.badge-approved{background:#d1fae5;color:#059669}
+.badge-rejected,.badge-cancelled{background:#fee2e2;color:#dc2626}
+.badge-paid{background:#dbeafe;color:#1d4ed8}
+.badge-dispatched{background:#ede9fe;color:#7c3aed}
+.badge-delivered{background:#d1fae5;color:#059669}
+.badge-unpaid{background:#f1f5f9;color:#64748b}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:none;text-decoration:none;transition:all .15s}
+.btn-ghost{background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0}
+.btn-ghost:hover{background:#e2e8f0;color:#1e2532}
+.btn-sm{padding:6px 12px;font-size:12px}
+</style>
+</head><body>
+
+<!-- TOP BAR: logo + system user + logout only -->
+<div class="adm-topbar">
+  <a class="adm-logo" href="../../index.html">
+    <div class="lm">💊</div>
+    <div class="lt">PharmaConnect<span>Rwanda</span></div>
+  </a>
+  <div class="adm-topbar-right">
+    <div class="adm-user-chip">
+      <div class="adm-user-av" id="adm-av">S</div>
+      <span id="adm-name">System</span>
+    </div>
+    <button class="adm-logout-btn" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="adm-sidebar">
+  <div class="adm-sidebar-label">Navigation</div>
+  <a class="adm-nav-link active" href="dashboard.html"><i class="fas fa-shield-alt"></i> Dashboard</a>
+  <a class="adm-nav-link" href="users.html"><i class="fas fa-users"></i> Users</a>
+  <a class="adm-nav-link" href="pharmacies.html"><i class="fas fa-hospital-alt"></i> Pharmacies</a>
+  <a class="adm-nav-link" href="medicines.html"><i class="fas fa-pills"></i> Medicines</a>
+  <a class="adm-nav-link" href="orders.html"><i class="fas fa-box"></i> Orders</a>
+  <a class="adm-nav-link" href="pharmacists.html"><i class="fas fa-user-md"></i> Pharmacists</a>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="adm-layout">
+<div class="adm-main">
+  <div class="adm-page-head">
+    <div>
+      <h1><span class="ico"><i class="fas fa-shield-alt"></i></span> Admin Dashboard</h1>
+      <div class="adm-page-sub">Full system control and overview</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="load()"><i class="fas fa-sync-alt"></i> Refresh</button>
+  </div>
+
+  <!-- ROW 1: 4 cards -->
+  <div class="adm-stats-row">
+    <div class="adm-stat-card"><div class="adm-stat-icon"><i class="fas fa-users"></i></div><div><div class="adm-stat-val" id="s1">—</div><div class="adm-stat-lbl">Total Users</div></div></div>
+    <div class="adm-stat-card"><div class="adm-stat-icon"><i class="fas fa-user-injured"></i></div><div><div class="adm-stat-val" id="s2">—</div><div class="adm-stat-lbl">Patients</div></div></div>
+    <div class="adm-stat-card"><div class="adm-stat-icon"><i class="fas fa-user-md"></i></div><div><div class="adm-stat-val" id="s3">—</div><div class="adm-stat-lbl">Pharmacists</div></div></div>
+    <div class="adm-stat-card"><div class="adm-stat-icon"><i class="fas fa-hospital-alt"></i></div><div><div class="adm-stat-val" id="s4">—</div><div class="adm-stat-lbl">Pharmacies</div></div></div>
+  </div>
+  <!-- ROW 2: 4 cards -->
+  <div class="adm-stats-row">
+    <div class="adm-stat-card"><div class="adm-stat-icon"><i class="fas fa-pills"></i></div><div><div class="adm-stat-val" id="s5">—</div><div class="adm-stat-lbl">Medicines</div></div></div>
+    <div class="adm-stat-card"><div class="adm-stat-icon"><i class="fas fa-box"></i></div><div><div class="adm-stat-val" id="s6">—</div><div class="adm-stat-lbl">Total Orders</div></div></div>
+    <div class="adm-stat-card"><div class="adm-stat-icon"><i class="fas fa-hourglass-half"></i></div><div><div class="adm-stat-val" id="s7">—</div><div class="adm-stat-lbl">Pending Orders</div></div></div>
+    <div class="adm-stat-card"><div class="adm-stat-icon"><i class="fas fa-coins"></i></div><div><div class="adm-stat-val" id="s8">—</div><div class="adm-stat-lbl">Total Revenue</div></div></div>
+  </div>
+
+  <div class="adm-section-title">Active Pharmacists</div>
+  <div id="ph-list"></div>
+  <div class="adm-section-title">Recent Orders</div>
+  <div id="recent"></div>
+</div>
+</div>
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.1"></script>
+<script>
+function onPageReady(){
+  if(!requireAuth("admin"))return;
+  // Set user name and avatar in top bar
+  if(APP.user){
+    var n=APP.user.full_name||'Admin';
+    var nameEl=document.getElementById('adm-name');
+    var avEl=document.getElementById('adm-av');
+    if(nameEl)nameEl.textContent=n.split(' ')[0];
+    if(avEl)avEl.textContent=n.charAt(0).toUpperCase();
+  }
+  // Mark active sidebar link
+  var cur=location.href;
+  document.querySelectorAll('.adm-nav-link').forEach(function(a){
+    a.classList.toggle('active', cur.indexOf(a.getAttribute('href'))>-1);
+  });
+  load();
+}
+async function load(){
+  var r=await api("admin_stats");if(!r.success){toast(r.message,"error");return;}
+  var d=r.data;
+  setText("s1",d.total_users);setText("s2",d.total_patients);setText("s3",d.total_pharmacists);
+  setText("s4",d.total_pharmacies);setText("s5",d.total_medicines);setText("s6",d.total_orders);
+  setText("s7",d.pending_orders);setText("s8",Number(d.total_revenue||0).toLocaleString()+" RWF");
+  var ru=await api("admin_users",{role:"pharmacist"});var phs=ru.data||[];
+  var pl=document.getElementById("ph-list");
+  if(!phs.length){pl.innerHTML="<div class='state-box'><i class='fas fa-user-md'></i><p>No pharmacists registered yet</p></div>";}
+  else{
+    var rp=await api("admin_pharmacies");var pharms=rp.data||[];
+    pl.innerHTML="<div class='tbl-wrap'><table><thead><tr><th>#</th><th>Pharmacist</th><th>Contact</th><th>Assigned Pharmacy</th><th>City</th><th>Status</th></tr></thead><tbody>"+
+      phs.map(function(u){
+        var ph=pharms.find(function(p){return p.pharmacist_id==u.id;});
+        return "<tr>"+
+          "<td style='font-size:12px;color:#8896ab'>#"+u.id+"</td>"+
+          "<td><div style='font-weight:700'>"+esc(u.full_name)+"</div><div style='font-size:11px;color:#8896ab'>"+esc(u.email)+"</div></td>"+
+          "<td style='font-size:13px'>"+esc(u.phone||"—")+"</td>"+
+          "<td>"+(ph?"<span style='font-weight:700;color:#0052cc'>"+esc(ph.name)+"</span>":"<span style='color:#c41e1e;font-size:12px'><i class='fas fa-exclamation-circle'></i> Not assigned</span>")+"</td>"+
+          "<td>"+(ph?"<span class='badge "+(ph.city==="Kigali"?"badge-paid":"badge-approved")+"' style='font-size:10px'>"+esc(ph.city)+"</span>":"—")+"</td>"+
+          "<td><span class='badge "+(u.is_active?"badge-approved":"badge-cancelled")+"'>"+(u.is_active?"Active":"Suspended")+"</span></td>"+
+        "</tr>";
+      }).join("")+
+    "</tbody></table></div>";
+  }
+  var r2=await api("admin_all_orders",{});var orders=(r2.data||[]).slice(0,10);
+  var el=document.getElementById("recent");
+  if(!orders.length){el.innerHTML="<div class='state-box'><i class='fas fa-box'></i><p>No orders yet</p></div>";return;}
+  var sm={pending:"badge-pending",approved:"badge-approved",rejected:"badge-rejected",paid:"badge-paid",dispatched:"badge-dispatched",delivered:"badge-delivered",cancelled:"badge-cancelled"};
+  el.innerHTML="<div class='tbl-wrap'><table><thead><tr><th>#</th><th>Patient</th><th>Pharmacy</th><th>City</th><th>Total</th><th>Status</th><th>Payment</th><th>Date</th></tr></thead><tbody>"+
+    orders.map(function(o){return "<tr>"+
+      "<td style='font-weight:800;color:#0052cc'>#"+o.id+"</td>"+
+      "<td style='font-weight:700'>"+esc(o.patient_name)+"</td>"+
+      "<td style='font-size:12px;color:#4a5568'>"+esc(o.pharmacy_name)+"</td>"+
+      "<td><span class='badge "+(o.pharmacy_city==="Kigali"?"badge-paid":"badge-approved")+"' style='font-size:10px'>"+esc(o.pharmacy_city||"")+"</span></td>"+
+      "<td style='font-weight:800;color:#0052cc'>"+fmtPrice(o.total_amount)+"</td>"+
+      "<td><span class='badge "+(sm[o.status]||"badge-pending")+"'>"+fmtStatus(o.status)+"</span></td>"+
+      "<td><span class='badge "+(o.payment_status==="paid"?"badge-paid":"badge-unpaid")+"'>"+fmtStatus(o.payment_status)+"</span></td>"+
+      "<td style='font-size:12px;color:#4a5568'>"+fmtDate(o.created_at)+"</td>"+
+    "</tr>";}).join("")+
+  "</tbody></table></div>";
+}
+</script>
+</body></html>

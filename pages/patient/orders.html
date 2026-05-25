@@ -1,0 +1,446 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>My Orders — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../../css/style.css?v=3.1">
+<style>
+:root{--brand:#0052cc;--brand-lt:#e6f0ff;--brand-mid:#1a6bff;--success:#0a7c42;--success-lt:#e6f7ee;--warning:#b45309;--warning-lt:#fef3c7;--danger:#cc1f1f;--danger-lt:#fde8e8;--border:#e2e8f0;--muted:#64748b;--surface:#fff;--bg:#f0f4f8;--r:12px;--r-sm:8px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f0f4f8;color:#1e2532;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding:24px 20px 80px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.hd h1{font-size:22px;font-weight:800;color:#0d1117;display:flex;align-items:center;gap:10px}
+.hd h1 .ico{width:38px;height:38px;background:#e6f0ff;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#0052cc;font-size:16px}
+.card{background:#fff;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:14px;overflow:hidden}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px;border-bottom:1px solid #f1f5f9}
+.card-body{padding:14px 18px}
+.card-foot{padding:12px 18px;background:#f8fafc;border-top:1px solid #f1f5f9;display:flex;gap:8px;flex-wrap:wrap}
+.o-num{font-weight:800;font-size:15px;color:#0d1117}
+.o-sub{font-size:12px;color:#64748b;margin-top:3px}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.b-pending{background:#fef3c7;color:#92400e}.b-approved{background:#d1fae5;color:#065f46}
+.b-rejected{background:#fee2e2;color:#991b1b}.b-paid{background:#dbeafe;color:#1e40af}
+.b-dispatched{background:#e0f2fe;color:#075985}.b-delivered{background:#d1fae5;color:#065f46}
+.b-cancelled{background:#f1f5f9;color:#475569}.b-unpaid{background:#fef3c7;color:#92400e}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff;box-shadow:0 2px 8px rgba(0,82,204,.3)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-ghost{background:#f1f5f9;color:#1e2532;border:1px solid #e2e8f0}.btn-ghost:hover{background:#e2e8f0}
+.btn-danger{background:#cc1f1f;color:#fff}.btn-danger:hover{background:#991515}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-lg{padding:12px 24px;font-size:15px}
+/* Timeline */
+.tl{display:flex;justify-content:space-between;position:relative;padding:0 10px;margin:14px 0 6px}
+.tl::before{content:'';position:absolute;top:14px;left:10px;right:10px;height:3px;background:#e2e8f0;border-radius:3px}
+.tl-prog{position:absolute;top:14px;left:10px;height:3px;background:linear-gradient(90deg,#0052cc,#1a6bff);border-radius:3px;transition:width .5s}
+.tl-step{display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;min-width:48px}
+.tl-dot{width:28px;height:28px;border-radius:50%;border:3px solid #e2e8f0;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:10px;color:#94a3b8;transition:all .3s}
+.tl-dot.done{background:#0052cc;border-color:#0052cc;color:#fff;box-shadow:0 0 0 4px #e6f0ff}
+.tl-dot.curr{background:#fff;border-color:#0052cc;color:#0052cc;box-shadow:0 0 0 4px #e6f0ff}
+.tl-dot.fail{background:#cc1f1f;border-color:#cc1f1f;color:#fff}
+.tl-lbl{font-size:10px;font-weight:600;color:#94a3b8;text-align:center}.tl-lbl.on{color:#0052cc}.tl-lbl.fail{color:#cc1f1f}
+.select{padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:inherit;background:#fff;outline:none;cursor:pointer}
+.select:focus{border-color:#0052cc}
+.empty{text-align:center;padding:60px 20px;color:#94a3b8}
+.empty i{font-size:44px;display:block;margin-bottom:16px;color:#cbd5e1}
+.receipt{background:linear-gradient(135deg,#eff6ff,#eef2ff);border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;margin-top:10px;font-size:13px}
+/* Modal */
+.backdrop{position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.22)}
+.modal-lg{max-width:640px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid #e2e8f0;font-weight:800;font-size:15px}
+.modal-close{width:30px;height:30px;border-radius:8px;background:none;border:none;font-size:18px;cursor:pointer;color:#64748b;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:#f1f5f9}
+.modal-body{padding:22px}
+.form-lbl{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#0d1117}
+.pay-opt{border:2px solid #e2e8f0;border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:all .18s}
+.pay-opt.sel{border-color:#0052cc;background:#e6f0ff}
+</style>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<div class="wrap">
+  <div class="hd">
+    <div><h1><div class="ico"><i class="fas fa-box"></i></div> My Orders</h1>
+    <p style="font-size:13px;color:#64748b;margin-top:4px">Track all your medicine orders</p></div>
+    <a href="../pharmacies.html" class="btn btn-primary"><i class="fas fa-plus"></i> New Order</a>
+  </div>
+  <div style="margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap">
+    <select class="select" id="sf" onchange="load()">
+      <option value="">All Orders</option>
+      <option value="pending">Pending</option><option value="approved">Approved</option>
+      <option value="paid">Paid</option><option value="dispatched">Dispatched</option>
+      <option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" onclick="load()"><i class="fas fa-sync-alt"></i> Refresh</button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<!-- Pay Modal -->
+<div class="backdrop" id="pay-modal" style="display:none">
+  <div class="modal">
+    <div class="modal-head"><span><i class="fas fa-credit-card" style="color:#0052cc"></i> Pay for Order</span><button class="modal-close" onclick="closeM('pay-modal')">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="pay-oid">
+      <!-- Amount display -->
+      <div style="background:linear-gradient(135deg,#0038a8,#1a6bff);border-radius:14px;padding:20px;text-align:center;margin-bottom:20px;color:#fff">
+        <div style="font-size:12px;opacity:.8;margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Amount to Pay</div>
+        <div id="pay-amt" style="font-size:32px;font-weight:900;letter-spacing:-.5px"></div>
+      </div>
+      <!-- Payment method selection -->
+      <div style="font-size:13px;font-weight:700;color:#0b0f1a;margin-bottom:10px">Select Payment Method</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div id="p-mtn" onclick="selPay('mobile_money')" style="border:2px solid #e2e8f0;border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;transition:all .18s">
+          <div style="font-size:28px;margin-bottom:6px">📱</div>
+          <div style="font-weight:800;font-size:13px">MTN Mobile Money</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px">MTN / Airtel</div>
+        </div>
+        <div id="p-card" onclick="selPay('card')" style="border:2px solid #e2e8f0;border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;transition:all .18s">
+          <div style="font-size:28px;margin-bottom:6px">💳</div>
+          <div style="font-weight:800;font-size:13px">Bank Card</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px">Visa / Mastercard</div>
+        </div>
+      </div>
+      <!-- MTN MoMo form -->
+      <div id="momo-form" style="display:none;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+          <span style="font-size:20px">📱</span>
+          <div style="font-weight:700;font-size:14px;color:#0b0f1a">MTN Mobile Money Payment</div>
+        </div>
+        <div style="margin-bottom:12px">
+          <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#0b0f1a">Your MoMo Phone Number <span style="color:#c41e1e">*</span></label>
+          <div style="display:flex;align-items:center;gap:0;border:1.5px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#fff">
+            <span style="padding:11px 12px;background:#f1f5f9;border-right:1px solid #e2e8f0;font-size:14px;font-weight:700;color:#4a5568;white-space:nowrap">🇷🇼 +250</span>
+            <input type="tel" id="momo-phone" placeholder="788 000 000" maxlength="9"
+              style="flex:1;border:none;outline:none;padding:11px 13px;font-size:15px;font-family:inherit;font-weight:600;color:#0b0f1a;background:transparent"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+          </div>
+          <div style="font-size:11px;color:#8896ab;margin-top:4px">Enter 9 digits e.g. 788 000 000</div>
+        </div>
+        <div id="momo-instruction" style="display:none;background:#e8f5ee;border:1px solid #86efac;border-radius:8px;padding:12px 14px;margin-bottom:12px">
+          <div style="font-size:13px;font-weight:700;color:#065f46;margin-bottom:4px">📲 Check your phone!</div>
+          <div style="font-size:13px;color:#065f46">MTN will send a prompt to your phone automatically. Enter your PIN to approve the payment.</div>
+        </div>
+        <div id="pay-status-msg" style="display:none;padding:12px 14px;border-radius:8px;font-size:13px;font-weight:600;margin-bottom:8px"></div>
+      </div>
+      <!-- Card form -->
+      <div id="card-form" style="display:none;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+          <span style="font-size:20px">💳</span>
+          <div style="font-weight:700;font-size:14px;color:#0b0f1a">Bank Card Payment</div>
+        </div>
+        <div style="margin-bottom:12px">
+          <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#0b0f1a">Card Number</label>
+          <input type="text" id="card-num" placeholder="1234 5678 9012 3456" maxlength="19"
+            style="width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;letter-spacing:2px"
+            oninput="formatCard(this)">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#0b0f1a">Expiry Date</label>
+            <input type="text" id="card-exp" placeholder="MM/YY" maxlength="5"
+              style="width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box"
+              oninput="formatExp(this)">
+          </div>
+          <div>
+            <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#0b0f1a">CVV</label>
+            <input type="text" id="card-cvv" placeholder="123" maxlength="3"
+              style="width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+          </div>
+        </div>
+        <div style="background:#e8f0fe;border-radius:8px;padding:10px 12px;margin-top:12px;font-size:12px;color:#1e40af">
+          🔒 Your card details are processed securely and never stored.
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;font-size:15px" onclick="confirmPay()" id="pay-confirm-btn">
+        <i class="fas fa-lock"></i> Confirm Payment
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="backdrop" id="det-modal" style="display:none">
+  <div class="modal modal-lg"><div class="modal-head"><span id="det-title">Order Details</span><button class="modal-close" onclick="closeM('det-modal')">&times;</button></div>
+  <div class="modal-body" id="det-body"></div></div>
+</div>
+
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.1"></script>
+<script>
+var payM='';
+var STATS=['pending','approved','paid','dispatched','delivered'];
+var ICONS=['hourglass-half','check-circle','money-bill-wave','truck','check-double'];
+var LBLS=['Pending','Approved','Paid','Dispatched','Delivered'];
+
+function onPageReady(){ if(!requireAuth('patient'))return; load(); }
+
+async function load(){
+  var el=document.getElementById('list');
+  el.innerHTML='<div class="empty"><i class="fas fa-spinner fa-spin"></i><p style="font-size:14px;color:#64748b;margin-top:12px">Loading orders…</p></div>';
+  var params={}; var sf=val('sf'); if(sf) params.status=sf;
+  var r=await api('get_orders',params); var orders=r.data||[];
+  if(!r.success){el.innerHTML='<div class="empty"><i class="fas fa-exclamation-circle" style="color:#cc1f1f"></i><p style="color:#cc1f1f">'+esc(r.message)+'</p></div>';return;}
+  if(!orders.length){
+    el.innerHTML='<div class="empty"><i class="fas fa-box-open"></i><p style="font-size:16px;font-weight:700;color:#475569;margin-top:0">No orders yet</p><p style="font-size:13px;color:#94a3b8;margin-top:6px">Browse pharmacies to place your first order</p><a href="../pharmacies.html" class="btn btn-primary" style="margin-top:16px"><i class="fas fa-map-marked-alt"></i> Find Pharmacy</a></div>';
+    return;
+  }
+  el.innerHTML=orders.map(renderOrder).join('');
+}
+
+function renderOrder(o){
+  var isPaid=o.payment_status==='paid';
+  var isFailed=o.status==='rejected'||o.status==='cancelled';
+  var curIdx=STATS.indexOf(o.status); if(curIdx<0)curIdx=0;
+  var pct=curIdx===0?0:(curIdx/(STATS.length-1)*100);
+
+  var tl=isFailed?
+    '<div style="background:#fde8e8;border-radius:10px;padding:10px 14px;margin:12px 0;font-size:13px;color:#991b1b"><i class="fas fa-times-circle"></i> Order '+o.status+(o.rejection_reason?' — '+esc(o.rejection_reason):'')+'</div>':
+    '<div style="margin:14px 0 6px">'+
+      '<div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Order Progress</div>'+
+      '<div class="tl">'+
+        '<div class="tl-prog" style="width:'+pct+'%"></div>'+
+        LBLS.map(function(lbl,i){
+          var done=i<curIdx,curr=i===curIdx;
+          return '<div class="tl-step">'+
+            '<div class="tl-dot '+(done?'done':curr?'curr':'')+'"><i class="fas fa-'+ICONS[i]+'" style="font-size:9px"></i></div>'+
+            '<div class="tl-lbl '+(done||curr?'on':'')+'">'+lbl+'</div>'+
+          '</div>';
+        }).join('')+
+      '</div>'+
+    '</div>';
+
+  var btns='<button class="btn btn-ghost btn-sm" onclick="viewDetail('+o.id+')"><i class="fas fa-eye"></i> Details</button>';
+  if(o.status==='approved'&&!isPaid) btns+='<button class="btn btn-primary btn-sm" onclick="openPay('+o.id+','+o.total_amount+')"><i class="fas fa-credit-card"></i> Pay Now — '+fmtPrice(o.total_amount)+'</button>';
+  if(o.status==='pending') btns+='<button class="btn btn-danger btn-sm" onclick="cancelOrd('+o.id+')"><i class="fas fa-times"></i> Cancel</button>';
+  if(o.status!=='pending'&&o.status!=='cancelled') btns+='<a class="btn btn-ghost btn-sm" href="messages.html"><i class="fas fa-comments"></i> Message Pharmacist</a>';
+
+  return '<div class="card">'+
+    '<div class="card-head">'+
+      '<div><div class="o-num"><i class="fas fa-receipt" style="color:#0052cc;margin-right:6px"></i>Order #'+o.id+' — '+esc(o.pharmacy_name)+'</div>'+
+      '<div class="o-sub"><i class="fas fa-map-marker-alt" style="color:#94a3b8"></i> '+esc(o.pharmacy_city||'')+' &nbsp;·&nbsp; '+fmtDate(o.created_at)+'</div></div>'+
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">'+
+        statusBadge(o.status)+
+        '<span class="badge '+(isPaid?'b-paid':'b-unpaid')+'">'+fmtStatus(o.payment_status)+'</span>'+
+      '</div>'+
+    '</div>'+
+    '<div class="card-body">'+
+      tl+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9">'+
+        '<span style="font-size:13px;color:#64748b">'+o.item_count+' item(s)</span>'+
+        '<span style="font-size:20px;font-weight:900;color:#0052cc">'+fmtPrice(o.total_amount)+'</span>'+
+      '</div>'+
+      (o.status==='approved'&&!isPaid?'<div style="background:#e8f0fe;border:1.5px solid #93c5fd;border-radius:10px;padding:12px 16px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="font-size:13px;font-weight:700;color:#1e40af">✅ Your order was approved! Please pay to proceed.</div><button class="btn btn-primary btn-sm" onclick="openPay('+o.id+','+o.total_amount+')">💳 Pay Now — '+fmtPrice(o.total_amount)+'</button></div>':'')+
+      (o.status==='rejected'?'<div style="background:#fde8e8;border:1.5px solid #fca5a5;border-radius:10px;padding:12px 16px;margin-top:10px;font-size:13px;font-weight:700;color:#991b1b">❌ Order rejected'+(o.rejection_reason?' — Reason: '+esc(o.rejection_reason):'')+'</div>':'')+
+      (isPaid?'<div class="receipt"><i class="fas fa-check-circle" style="color:#0a7c42"></i> <strong>Payment confirmed</strong> · '+(o.payment_method==='mobile_money'?'MTN Mobile Money':'Bank Card')+'</div>':'')+
+    '</div>'+
+    '<div class="card-foot">'+btns+'</div>'+
+  '</div>';
+}
+
+function statusBadge(s){
+  var m={pending:'b-pending',approved:'b-approved',rejected:'b-rejected',paid:'b-paid',dispatched:'b-dispatched',delivered:'b-delivered',cancelled:'b-cancelled'};
+  return '<span class="badge '+(m[s]||'b-pending')+'">'+fmtStatus(s)+'</span>';
+}
+
+async function viewDetail(oid){
+  var r=await api('get_order_detail',{order_id:oid}); if(!r.success){toast(r.message,'error');return;}
+  var o=r.data,items=r.items||[];
+  document.getElementById('det-title').innerHTML='<i class="fas fa-receipt" style="color:#0052cc"></i> Order #'+o.id;
+  document.getElementById('det-body').innerHTML=
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;margin-bottom:18px">'+
+      '<div><div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Pharmacy</div><div style="font-weight:700">'+esc(o.pharmacy_name)+'</div></div>'+
+      '<div><div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Date</div><div style="font-weight:700">'+fmtDate(o.created_at)+'</div></div>'+
+      '<div><div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Status</div>'+statusBadge(o.status)+'</div>'+
+      '<div><div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Payment</div><span class="badge '+(o.payment_status==='paid'?'b-paid':'b-unpaid')+'">'+fmtStatus(o.payment_status)+'</span></div>'+
+      (o.delivery_address?'<div style="grid-column:span 2"><div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Delivery Address</div><div style="font-weight:600">'+esc(o.delivery_address)+'</div></div>':'')+
+    '</div>'+
+    '<div style="background:#f8fafc;border-radius:10px;padding:14px;border:1px solid #e2e8f0;margin-bottom:14px">'+
+      '<div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Items Ordered</div>'+
+      items.map(function(i){return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e2e8f0;font-size:13px"><div><div style="font-weight:700">'+esc(i.medicine_name)+'</div><div style="font-size:11px;color:#64748b">'+esc(i.dosage_form||'')+' '+esc(i.strength||'')+' × '+i.quantity+'</div></div><div style="font-weight:800;color:#0052cc">'+fmtPrice(i.subtotal)+'</div></div>';}).join('')+
+      '<div style="display:flex;justify-content:space-between;padding:10px 0 0;font-weight:800;font-size:16px"><span>Total</span><span style="color:#0052cc">'+fmtPrice(o.total_amount)+'</span></div>'+
+    '</div>'+
+    (o.payment_status==='paid'?'<div class="receipt"><div style="font-weight:800;color:#0052cc;margin-bottom:6px"><i class="fas fa-receipt"></i> Payment Receipt</div><div>Method: <strong>'+(o.payment_method==='mobile_money'?'MTN Mobile Money':'Bank Card')+'</strong></div></div>':'')+
+    '<div style="display:flex;gap:10px;margin-top:16px">'+
+      (o.status==='approved'&&o.payment_status!=='paid'?'<button class="btn btn-primary" onclick="closeM(\'det-modal\');openPay('+o.id+','+o.total_amount+')"><i class="fas fa-credit-card"></i> Pay Now</button>':'')+
+      '<a class="btn btn-ghost" href="messages.html"><i class="fas fa-comments"></i> Message Pharmacist</a>'+
+    '</div>';
+  document.getElementById('det-modal').style.display='flex';
+}
+
+var payAmt=0;
+function openPay(id,amt){
+  payAmt=amt;
+  document.getElementById('pay-oid').value=id;
+  document.getElementById('pay-amt').textContent=fmtPrice(amt);
+  payM='';
+  // Reset forms
+  ['momo-form','card-form','momo-instruction'].forEach(function(i){document.getElementById(i).style.display='none';});
+  document.getElementById('p-mtn').style.borderColor='#e2e8f0';
+  document.getElementById('p-mtn').style.background='#fff';
+  document.getElementById('p-card').style.borderColor='#e2e8f0';
+  document.getElementById('p-card').style.background='#fff';
+  if(document.getElementById('momo-phone'))document.getElementById('momo-phone').value='';
+  if(document.getElementById('card-num'))document.getElementById('card-num').value='';
+  if(document.getElementById('card-exp'))document.getElementById('card-exp').value='';
+  if(document.getElementById('card-cvv'))document.getElementById('card-cvv').value='';
+  document.getElementById('pay-modal').style.display='flex';
+}
+
+function selPay(m){
+  payM=m;
+  // Highlight selected
+  document.getElementById('p-mtn').style.borderColor=m==='mobile_money'?'#0052cc':'#e2e8f0';
+  document.getElementById('p-mtn').style.background=m==='mobile_money'?'#e8f0fe':'#fff';
+  document.getElementById('p-card').style.borderColor=m==='card'?'#0052cc':'#e2e8f0';
+  document.getElementById('p-card').style.background=m==='card'?'#e8f0fe':'#fff';
+  // Show relevant form
+  document.getElementById('momo-form').style.display=m==='mobile_money'?'block':'none';
+  document.getElementById('card-form').style.display=m==='card'?'block':'none';
+  document.getElementById('momo-instruction').style.display='none';
+}
+
+function showMomoInstructions(){
+  var phone=document.getElementById('momo-phone').value.replace(/\s/g,'');
+  if(!phone||phone.length<9){toast('Please enter a valid 9-digit phone number','error');document.getElementById('momo-phone').focus();return;}
+  document.getElementById('momo-ph-show').textContent=phone;
+  document.getElementById('momo-amt-show').textContent=fmtPrice(payAmt);
+  document.getElementById('momo-instruction').style.display='block';
+  document.getElementById('momo-instruction').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function formatCard(inp){
+  var v=inp.value.replace(/\D/g,'').substring(0,16);
+  inp.value=v.match(/.{1,4}/g)?v.match(/.{1,4}/g).join(' '):v;
+}
+function formatExp(inp){
+  var v=inp.value.replace(/\D/g,'');
+  if(v.length>=2) v=v.substring(0,2)+'/'+v.substring(2,4);
+  inp.value=v;
+}
+
+// ── Real MTN MoMo Payment with PIN polling ──────────────────────
+var _payPollInterval = null;
+
+function showPayStatus(msg, type){
+  var el = document.getElementById('pay-status-msg');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+  var styles = {
+    info:    'background:#e8f0fe;color:#1e40af;border:1px solid #93c5fd',
+    success: 'background:#d1fae5;color:#065f46;border:1px solid #86efac',
+    error:   'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5',
+  };
+  el.style.cssText += ';padding:12px 14px;border-radius:8px;font-size:13px;font-weight:600;margin-bottom:8px;' + (styles[type]||styles.info);
+}
+
+function clearPayStatus(){
+  var el = document.getElementById('pay-status-msg');
+  if(el){ el.style.display='none'; el.textContent=''; }
+}
+
+async function confirmPay(){
+  // Stop any existing poll
+  if(_payPollInterval){ clearInterval(_payPollInterval); _payPollInterval=null; }
+
+  if(!payM){ toast('Please select a payment method first','error'); return; }
+
+  if(payM==='mobile_money'){
+    var phone = document.getElementById('momo-phone').value.replace(/\s/g,'');
+    if(!phone||phone.length<9){ toast('Please enter a valid 9-digit MTN phone number','error'); document.getElementById('momo-phone').focus(); return; }
+  }
+
+  if(payM==='card'){
+    var cn  = document.getElementById('card-num').value.replace(/\s/g,'');
+    var exp = document.getElementById('card-exp').value;
+    var cvv = document.getElementById('card-cvv').value;
+    if(cn.length<16){ toast('Please enter a valid 16-digit card number','error'); return; }
+    if(!exp.match(/^\d{2}\/\d{2}$/)){ toast('Please enter expiry date as MM/YY','error'); return; }
+    if(cvv.length<3){ toast('Please enter your 3-digit CVV','error'); return; }
+  }
+
+  var btn   = document.getElementById('pay-confirm-btn');
+  var phone = '';
+  if(payM==='mobile_money'){ phone = document.getElementById('momo-phone').value.replace(/\s/g,''); }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending prompt to your phone…';
+  clearPayStatus();
+
+  // ── Step 1: Send MoMo prompt to patient phone ──────────────────
+  var r = await api('payment_intent', {
+    order_id:       val('pay-oid'),
+    payment_method: payM === 'mobile_money' ? 'MOMO' : 'CREDIT_CARD',
+    phone_number:   phone
+  });
+
+  if(!r.success){
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-lock"></i> Confirm Payment';
+    showPayStatus('❌ ' + r.message, 'error');
+    return;
+  }
+
+  // Show the momo-instruction banner
+  document.getElementById('momo-instruction').style.display = 'block';
+
+  var ref       = r.ref;
+  var attempts  = 0;
+  var maxTries  = 20; // 20 × 3s = 60 seconds timeout
+
+  showPayStatus('📱 Prompt sent! Please check your phone and enter your MTN PIN.', 'info');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Waiting for PIN…';
+
+  // ── Step 2: Poll every 3 seconds for PIN approval ──────────────
+  _payPollInterval = setInterval(async function(){
+    attempts++;
+
+    var c = await api('payment_confirm', { provider_ref: ref });
+
+    if(c.success){
+      // PIN approved — payment confirmed
+      clearInterval(_payPollInterval); _payPollInterval = null;
+      showPayStatus('✅ Payment confirmed! Your order is being processed.', 'success');
+      btn.innerHTML = '<i class="fas fa-check"></i> Paid!';
+      setTimeout(function(){
+        closeM('pay-modal');
+        toast('✅ Payment confirmed! Your order is now being processed.', 'success');
+        clearPayStatus();
+        load();
+      }, 2000);
+
+    } else if(!c.retry || attempts >= maxTries){
+      // Failed or timed out
+      clearInterval(_payPollInterval); _payPollInterval = null;
+      showPayStatus(c.message || '❌ Payment failed or timed out. Please try again.', 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-lock"></i> Try Again';
+      document.getElementById('momo-instruction').style.display = 'none';
+
+    } else {
+      // Still waiting — update countdown
+      var secs = (maxTries - attempts) * 3;
+      showPayStatus('⏳ Waiting for PIN approval... (' + secs + 's remaining)', 'info');
+    }
+
+  }, 3000);
+}
+async function cancelOrd(id){
+  if(!confirm('Cancel this order?'))return;
+  var r=await api('cancel_order',{order_id:id});
+  if(r.success){toast('Order cancelled.','success');load();}else toast(r.message,'error');
+}
+function closeM(id){document.getElementById(id).style.display='none';}
+</script>
+</body></html>

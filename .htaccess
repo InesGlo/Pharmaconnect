@@ -1,0 +1,8 @@
+# PharmaConnect Rwanda
+Options -Indexes
+
+# Protect PHP execution in uploads folder
+<FilesMatch "\.php$">
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>

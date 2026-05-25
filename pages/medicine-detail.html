@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Medicine — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important}
+</style>
+<style>
+:root{--brand:#0052cc;--brand-lt:#e6f0ff;--brand-mid:#1a6bff;--success:#0a7c42;--success-lt:#e6f7ee;--warning:#b45309;--warning-lt:#fef3c7;--danger:#cc1f1f;--danger-lt:#fde8e8;--dark:#0d1117;--text:#1e2532;--muted:#64748b;--muted-lt:#94a3b8;--border:#e2e8f0;--surface:#fff;--surface-2:#f8fafc;--surface-3:#f1f5f9;--bg:#f0f4f8;--r-sm:8px;--r:12px;--r-lg:18px;--hh:64px;--primary:#0052cc;--primary-lt:#e6f0ff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0;-webkit-font-smoothing:antialiased}
+</style>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap" id="content">
+  <div style="text-align:center;padding:80px 20px;color:#94a3b8">
+    <i class="fas fa-spinner fa-spin" style="font-size:40px;display:block;margin-bottom:14px"></i>
+    <p style="font-size:14px;color:#64748b">Loading medicine details…</p>
+  </div>
+</div>
+<div id="_toasts"></div>
+<script src="../js/shared.js?v=3.1"></script>
+<script>
+var MED_ID = null;
+
+function onPageReady(){
+  // Get medicine ID from URL ?id=5
+  var params = new URLSearchParams(window.location.search);
+  MED_ID = params.get('id');
+  if(!MED_ID){ showError('No medicine specified.'); return; }
+  loadMedicine();
+}
+
+async function loadMedicine(){
+  // Load all medicines then find the one we want
+  var r = await api('get_medicines', {q:'', category:'', rx:''});
+  var meds = r.data || [];
+  var med = meds.find(function(m){ return m.id == MED_ID; });
+  if(!med){ showError('Medicine not found.'); return; }
+  
+  // Load pharmacies that stock this medicine
+  var phR = await api('get_pharmacies');
+  var allPhs = phR.data || [];
+  
+  // For each pharmacy check if they have it
+  var stockList = [];
+  for(var i=0; i<allPhs.length; i++){
+    var p = allPhs[i];
+    var invR = await api('get_pharmacy_medicines',{pharmacy_id:p.id});
+    var items = invR.data || [];
+    var item = items.find(function(it){ return it.id == MED_ID || it.name == med.name; });
+    if(item){ stockList.push({pharmacy:p, item:item}); }
+  }
+
+  render(med, stockList);
+}
+
+function render(med, stockList){
+  var isRx = med.requires_prescription==1||med.requires_prescription=='1';
+  document.title = med.name + ' — PharmaConnect Rwanda';
+  
+  document.getElementById('content').innerHTML =
+    // Back button
+    '<div style="margin-bottom:20px">'+
+      '<a href="medicines.html" style="display:inline-flex;align-items:center;gap:8px;color:#64748b;font-size:14px;font-weight:600;text-decoration:none" onmouseover="this.style.color=\'#0052cc\'" onmouseout="this.style.color=\'#64748b\'">'+
+        '<i class="fas fa-arrow-left"></i> Back to Medicines'+
+      '</a>'+
+    '</div>'+
+
+    // Main card
+    '<div style="background:#fff;border-radius:18px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.08);margin-bottom:24px">'+
+
+      // Header banner
+      '<div style="background:linear-gradient(135deg,'+(isRx?'#fde8e8,#fca5a5':'#e6f7ee,#86efac')+');padding:32px;display:flex;align-items:center;gap:24px">'+
+        '<div style="width:80px;height:80px;background:#fff;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:0 4px 14px rgba(0,0,0,.1);flex-shrink:0">💊</div>'+
+        '<div>'+
+          '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:'+(isRx?'#991b1b':'#065f46')+';margin-bottom:6px">'+esc(med.category_name||'Medicine')+'</div>'+
+          '<div style="font-size:28px;font-weight:900;color:#0d1117;line-height:1.2;margin-bottom:6px">'+esc(med.name)+'</div>'+
+          (med.generic_name?'<div style="font-size:15px;color:#475569;font-style:italic">'+esc(med.generic_name)+'</div>':'')+
+        '</div>'+
+        '<div style="margin-left:auto;flex-shrink:0">'+
+          '<span style="display:inline-flex;align-items:center;gap:6px;background:'+(isRx?'#cc1f1f':'#0a7c42')+';color:#fff;padding:8px 16px;border-radius:50px;font-size:13px;font-weight:800">'+
+            '<i class="fas '+(isRx?'fa-prescription':'fa-check-circle')+'"></i>'+
+            (isRx?'Prescription Required':'No Prescription Needed')+
+          '</span>'+
+        '</div>'+
+      '</div>'+
+
+      '<div style="padding:28px">'+
+
+        // Key info grid
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px">'+
+          infoCard('fas fa-tablets','Dosage Form',med.dosage_form||'—','#e6f0ff','#0052cc')+
+          infoCard('fas fa-weight','Strength',med.strength||'—','#e6f7ee','#0a7c42')+
+          infoCard('fas fa-industry','Manufacturer',med.manufacturer||'Generic','#f1f5f9','#475569')+
+          infoCard('fas fa-hospital','In Stock At',(stockList.length>0?stockList.length+' pharmacies':'Not available'),'#fef3c7','#92400e')+
+        '</div>'+
+
+        // Description
+        (med.description?
+          '<div style="margin-bottom:28px">'+
+            '<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:10px">About this medicine</div>'+
+            '<p style="font-size:15px;color:#475569;line-height:1.8;margin:0">'+esc(med.description)+'</p>'+
+          '</div>':'')+
+
+        // Rx warning
+        (isRx?
+          '<div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;padding:16px 20px;margin-bottom:28px;display:flex;gap:14px;align-items:flex-start">'+
+            '<div style="width:36px;height:36px;background:#f59e0b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fas fa-exclamation-triangle" style="color:#fff;font-size:16px"></i></div>'+
+            '<div>'+
+              '<div style="font-weight:800;font-size:14px;color:#92400e;margin-bottom:4px">Prescription Required</div>'+
+              '<div style="font-size:13px;color:#b45309;line-height:1.6">This medicine requires a valid doctor\'s prescription. Upload your prescription on the <a href="patient/prescriptions.html" style="color:#0052cc;font-weight:700">Prescriptions page</a> before ordering.</div>'+
+            '</div>'+
+          '</div>':'')+
+
+        // Available at pharmacies
+        '<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:14px">'+
+          '<i class="fas fa-map-marker-alt" style="margin-right:6px"></i>Available at these pharmacies'+
+        '</div>'+
+
+        (stockList.length===0?
+          '<div style="text-align:center;padding:40px;background:#f8fafc;border-radius:12px;color:#94a3b8">'+
+            '<i class="fas fa-store-slash" style="font-size:36px;display:block;margin-bottom:12px"></i>'+
+            '<p style="font-size:14px;color:#64748b">Not currently in stock at any pharmacy</p>'+
+          '</div>':
+          '<div style="display:grid;gap:12px">'+
+            stockList.map(function(s){
+              var qty=parseInt(s.item.quantity)||0;
+              var qColor=qty>50?'#0a7c42':qty>10?'#b45309':'#cc1f1f';
+              var qBg=qty>50?'#e6f7ee':qty>10?'#fef3c7':'#fde8e8';
+              return '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">'+
+                '<div style="display:flex;align-items:center;gap:14px">'+
+                  '<div style="width:44px;height:44px;background:linear-gradient(135deg,#0052cc,#1a6bff);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;flex-shrink:0">'+
+                    esc(s.pharmacy.name.charAt(0))+
+                  '</div>'+
+                  '<div>'+
+                    '<div style="font-weight:800;font-size:15px;color:#0d1117">'+esc(s.pharmacy.name)+'</div>'+
+                    '<div style="font-size:12px;color:#64748b;margin-top:3px"><i class="fas fa-map-marker-alt" style="color:#0052cc"></i> '+esc(s.pharmacy.address)+'</div>'+
+                    '<div style="font-size:12px;color:#64748b;margin-top:2px"><i class="fas fa-clock" style="color:#94a3b8"></i> '+esc(s.pharmacy.opening_hours||'')+'</div>'+
+                  '</div>'+
+                '</div>'+
+                '<div style="display:flex;align-items:center;gap:14px;flex-shrink:0">'+
+                  '<div style="text-align:right">'+
+                    '<div style="font-size:11px;color:#94a3b8;margin-bottom:3px">Price</div>'+
+                    '<div style="font-size:20px;font-weight:900;color:#0052cc">'+fmtPrice(s.item.price)+'</div>'+
+                  '</div>'+
+                  '<div style="background:'+qBg+';padding:6px 12px;border-radius:8px;text-align:center">'+
+                    '<div style="font-size:11px;color:'+qColor+';font-weight:600">In Stock</div>'+
+                    '<div style="font-size:18px;font-weight:900;color:'+qColor+'">'+qty+'</div>'+
+                  '</div>'+
+                  '<a href="pharmacies.html" style="background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;display:flex;align-items:center;gap:7px">'+
+                    '<i class="fas fa-shopping-cart"></i> Order Now'+
+                  '</a>'+
+                '</div>'+
+              '</div>';
+            }).join('')+
+          '</div>')+
+
+      '</div>'+
+    '</div>';
+}
+
+function infoCard(icon, label, value, bg, color){
+  return '<div style="background:'+bg+';border-radius:12px;padding:16px">'+
+    '<div style="font-size:11px;font-weight:600;color:'+color+';opacity:.75;margin-bottom:6px;display:flex;align-items:center;gap:6px"><i class="'+icon+'"></i>'+label+'</div>'+
+    '<div style="font-size:16px;font-weight:800;color:#0d1117">'+esc(value)+'</div>'+
+  '</div>';
+}
+
+function showError(msg){
+  document.getElementById('content').innerHTML='<div style="text-align:center;padding:80px 20px">'+
+    '<i class="fas fa-exclamation-circle" style="font-size:44px;color:#cc1f1f;display:block;margin-bottom:14px"></i>'+
+    '<p style="font-size:15px;color:#475569">'+esc(msg)+'</p>'+
+    '<a href="medicines.html" style="display:inline-flex;align-items:center;gap:8px;background:#0052cc;color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:700;text-decoration:none;margin-top:16px"><i class="fas fa-arrow-left"></i> Back to Medicines</a>'+
+  '</div>';
+}
+</script>
+</body>
+</html>

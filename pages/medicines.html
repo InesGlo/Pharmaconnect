@@ -1,0 +1,417 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Medicines — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f0f4f8;color:#1e2532;margin:0}
+.med-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.med-card{background:#fff;border-radius:14px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:box-shadow .2s}
+.med-card:hover{box-shadow:0 6px 24px rgba(0,0,0,.1)}
+.med-top{padding:18px 18px 14px}
+.med-foot{padding:12px 18px;background:#f8fafc;border-top:1px solid #f1f5f9;display:flex;gap:8px;flex-wrap:wrap}
+.ph-slide{overflow:hidden;max-height:0;transition:max-height .35s ease}
+.ph-slide.open{max-height:700px}
+.ph-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #f1f5f9;gap:10px}
+.ph-row:last-child{border-bottom:none}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .15s;white-space:nowrap;text-decoration:none}
+.btn-primary{background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff}.btn-primary:hover{filter:brightness(1.08)}
+.btn-ghost{background:#f1f5f9;color:#1e2332;border:1px solid #e2e8f0}.btn-ghost:hover{background:#e2e8f0}
+.btn-success{background:#0a7c42;color:#fff}.btn-sm{padding:6px 12px;font-size:12px}
+.badge-rx{background:#fee2e2;color:#991b1b;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+.badge-otc{background:#d1fae5;color:#065f46;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+/* Combined Rx+Order modal */
+.backdrop{position:fixed;inset:0;z-index:999;background:rgba(10,15,30,.55);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.22)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid #e2e8f0;font-weight:800;font-size:15px;position:sticky;top:0;background:#fff;z-index:1}
+.modal-close{width:30px;height:30px;border-radius:8px;background:none;border:none;font-size:18px;cursor:pointer;color:#64748b;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:#f1f5f9}
+.upload-zone{border:2px dashed #cbd5e1;border-radius:10px;padding:24px 16px;text-align:center;cursor:pointer;transition:all .2s;background:#f8fafc}
+.upload-zone:hover{border-color:#0052cc;background:#e6f0ff}
+.step-pill{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#0052cc;color:#fff;font-size:11px;font-weight:800;flex-shrink:0}
+.form-ctrl{width:100%;padding:10px 13px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:inherit;color:#1e2332;background:#fff;outline:none;transition:border-color .2s;box-sizing:border-box}
+.form-ctrl:focus{border-color:#0052cc}
+</style>
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div>
+      <h1 style="font-size:22px;font-weight:800;color:#0b0f1a;display:flex;align-items:center;gap:10px;margin:0">
+        <span style="width:38px;height:38px;background:#e8f5ee;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#0a7c42"><i class="fas fa-pills"></i></span>
+        Browse Medicines
+      </h1>
+      <p style="font-size:13px;color:#64748b;margin-top:4px">Find medicines, see which pharmacies stock them, and order directly</p>
+    </div>
+  </div>
+
+  <!-- Search bar -->
+  <div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;padding:16px 18px;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,.06)">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:9px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:9px;padding:10px 13px;flex:1;min-width:200px" id="sw">
+        <i class="fas fa-search" style="color:#8896ab"></i>
+        <input type="text" id="q" placeholder="Search medicines by name…" oninput="dLoad()" style="border:none;outline:none;flex:1;font-size:14px;font-family:inherit;color:#1e2332;background:transparent">
+        <button id="clr" onclick="clearQ()" style="display:none;background:none;border:none;cursor:pointer;color:#8896ab;font-size:13px"><i class="fas fa-times"></i></button>
+      </div>
+      <select id="cat" onchange="load()" class="form-ctrl" style="width:auto;min-width:140px"><option value="">All Categories</option></select>
+      <select id="rx" onchange="load()" class="form-ctrl" style="width:auto;min-width:140px">
+        <option value="">All Types</option>
+        <option value="0">OTC — No Prescription</option>
+        <option value="1">Rx — Needs Prescription</option>
+      </select>
+      <select id="cityf" onchange="load()" class="form-ctrl" style="width:auto;min-width:120px">
+        <option value="">All Cities</option>
+        <option value="Kigali">🏙️ Kigali</option>
+        <option value="Musanze">🏔️ Musanze</option>
+      </select>
+    </div>
+    <div style="margin-top:10px;font-size:13px;color:#64748b" id="meta"></div>
+  </div>
+
+  <div class="med-grid" id="grid"></div>
+</div>
+
+<!-- Combined Rx Upload + Order Modal -->
+<div class="backdrop" id="rx-order-modal" style="display:none">
+  <div class="modal">
+    <div class="modal-head">
+      <span><i class="fas fa-pills" style="color:#0052cc"></i> <span id="rom-title">Order Medicine</span></span>
+      <button class="modal-close" onclick="cm('rx-order-modal')">&times;</button>
+    </div>
+    <div style="padding:22px">
+
+      <!-- Medicine info -->
+      <div id="rom-med-info" style="background:#e8f0fe;border-radius:10px;padding:13px 16px;margin-bottom:18px;display:flex;align-items:center;gap:12px">
+        <span style="font-size:28px">💊</span>
+        <div>
+          <div style="font-weight:800;font-size:15px;color:#0b0f1a" id="rom-med-name"></div>
+          <div style="font-size:12px;color:#64748b;margin-top:2px">Requires prescription before ordering</div>
+        </div>
+      </div>
+
+      <!-- Step 1: Upload Prescription -->
+      <div style="margin-bottom:20px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <div class="step-pill">1</div>
+          <div style="font-weight:700;font-size:14px;color:#0b0f1a">Upload Your Prescription</div>
+        </div>
+
+        <!-- Show existing approved prescriptions first -->
+        <div id="rom-existing-rx" style="margin-bottom:10px"></div>
+
+        <!-- Upload new -->
+        <div id="rom-upload-section">
+          <div class="upload-zone" id="rom-drop" onclick="document.getElementById('rom-file').click()" ondragover="event.preventDefault();this.style.borderColor='#0052cc'" ondragleave="this.style.borderColor='#cbd5e1'" ondrop="romHandleDrop(event)">
+            <i class="fas fa-cloud-upload-alt" style="font-size:28px;color:#0052cc;display:block;margin-bottom:8px"></i>
+            <div style="font-weight:700;font-size:13px;color:#0b0f1a" id="rom-file-label">Click or drag prescription here</div>
+            <div style="font-size:11px;color:#8896ab;margin-top:3px">JPG, PNG or PDF — max 5MB</div>
+          </div>
+          <input type="file" id="rom-file" accept=".jpg,.jpeg,.png,.pdf" style="display:none" onchange="romOnFile(this)">
+          <div id="rom-notes-row" style="display:none;margin-top:8px">
+            <input type="text" id="rom-notes" class="form-ctrl" placeholder="Notes: e.g. Dr. Uwimana, CHUK Kigali, April 2026">
+          </div>
+        </div>
+
+        <div id="rom-rx-status" style="display:none"></div>
+      </div>
+
+      <!-- Step 2: Choose Pharmacy -->
+      <div style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <div class="step-pill">2</div>
+          <div style="font-weight:700;font-size:14px;color:#0b0f1a">Choose a Pharmacy</div>
+        </div>
+        <div id="rom-pharmacies" style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+          <div style="padding:16px;text-align:center;color:#8896ab;font-size:13px"><i class="fas fa-spinner fa-spin"></i> Loading pharmacies…</div>
+        </div>
+      </div>
+
+      <!-- Submit button -->
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:14px" onclick="romSubmit()" id="rom-submit-btn">
+        <i class="fas fa-arrow-right"></i> Upload Prescription &amp; Go to Order
+      </button>
+      <div id="rom-msg" style="margin-top:10px;font-size:13px;text-align:center;display:none"></div>
+    </div>
+  </div>
+</div>
+
+<div id="_toasts"></div>
+<script src="../js/shared.js?v=3.1"></script>
+<script>
+var dT=null, loadedPhs={}, romMedId=null, romMedName='', romSelPhId=null, romRxId=null;
+
+function onPageReady(){ loadCats(); load(); }
+function cm(id){ document.getElementById(id).style.display='none'; romSelPhId=null; romRxId=null; }
+
+async function loadCats(){
+  var r=await api('get_categories');
+  var s=document.getElementById('cat');
+  (r.data||[]).forEach(function(c){var o=document.createElement('option');o.value=c.id;o.textContent=c.name;s.appendChild(o);});
+}
+
+function dLoad(){ var q=val('q'); document.getElementById('clr').style.display=q?'':'none'; clearTimeout(dT); dT=setTimeout(load,300); }
+function clearQ(){ document.getElementById('q').value=''; document.getElementById('clr').style.display='none'; load(); }
+
+async function load(){
+  var el=document.getElementById('grid');
+  el.innerHTML='<div style="text-align:center;padding:40px;color:#8896ab;grid-column:1/-1"><i class="fas fa-spinner fa-spin" style="font-size:28px;display:block;margin-bottom:10px"></i>Loading medicines…</div>';
+  var r=await api('get_medicines',{q:val('q'),category:val('cat'),rx:val('rx')});
+  var meds=r.data||[];
+  document.getElementById('meta').innerHTML='<i class="fas fa-pills" style="color:#0052cc"></i> <strong>'+meds.length+'</strong> medicine'+(meds.length!==1?'s':'')+' found'+(val('q')?' for "<strong>'+esc(val('q'))+'</strong>"':'')+' · Click any card to see pharmacies';
+  if(!meds.length){el.innerHTML='<div style="text-align:center;padding:60px;color:#8896ab;grid-column:1/-1"><i class="fas fa-search" style="font-size:40px;display:block;margin-bottom:14px;color:#c8d2e0"></i><div style="font-size:16px;font-weight:700;color:#4a5568">No medicines found</div></div>';return;}
+  el.innerHTML=meds.map(renderMed).join('');
+}
+
+function renderMed(m){
+  var isRx=parseInt(m.requires_prescription)===1;
+  var stock=parseInt(m.total_stock||0);
+  var phs=parseInt(m.pharmacy_count||0);
+  var sc=stock>100?'#0a7c42':stock>20?'#b45309':'#c41e1e';
+  return '<div class="med-card" id="mc-'+m.id+'">'+
+    '<div class="med-top">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">'+
+        '<div style="width:48px;height:48px;border-radius:12px;background:'+(isRx?'#fde8e8':'#e8f5ee')+';display:flex;align-items:center;justify-content:center;font-size:22px">'+(isRx?'💊':'✅')+'</div>'+
+        '<span class="badge-'+(isRx?'rx':'otc')+'">'+(isRx?'Rx Required':'No Rx')+'</span>'+
+      '</div>'+
+      '<div style="font-size:16px;font-weight:800;color:#0b0f1a;margin-bottom:3px">'+esc(m.name)+'</div>'+
+      (m.generic_name?'<div style="font-size:12px;color:#8896ab;font-style:italic;margin-bottom:10px">'+esc(m.generic_name)+'</div>':'<div style="margin-bottom:10px"></div>')+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+
+        (m.category_name?'<span style="background:#f1f5f9;color:#475569;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600">'+esc(m.category_name)+'</span>':'')+
+        (m.dosage_form?'<span style="background:#e8f0fe;color:#1e40af;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600">'+esc(m.dosage_form)+'</span>':'')+
+        (m.strength?'<span style="background:#e8f5ee;color:#065f46;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600">'+esc(m.strength)+'</span>':'')+
+      '</div>'+
+      '<div style="display:flex;justify-content:space-between;margin-bottom:8px">'+
+        '<div><div style="font-size:11px;color:#8896ab">Available at</div><div style="font-weight:800;color:#0052cc;font-size:14px">'+phs+' pharmacy(ies)</div></div>'+
+        '<div style="text-align:right"><div style="font-size:11px;color:#8896ab">From</div><div style="font-size:16px;font-weight:900;color:#0052cc">'+(m.min_price?fmtPrice(m.min_price):'—')+'</div></div>'+
+      '</div>'+
+      '<div style="height:4px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin-bottom:6px"><div style="height:100%;border-radius:4px;background:'+sc+';width:'+Math.min(100,stock/300*100)+'%"></div></div>'+
+      '<div style="font-size:12px;font-weight:600;color:'+sc+'">'+
+        (stock>100?'Well stocked':stock>20?'Limited stock':stock>0?'Low stock':'Out of stock')+' ('+stock+' units)'+
+      '</div>'+
+    '</div>'+
+    '<div class="med-foot">'+
+      '<button class="btn btn-ghost btn-sm" onclick="togglePhs('+m.id+')"><i class="fas fa-hospital-alt"></i> See Pharmacies</button>'+
+      (isRx
+        ? '<button class="btn btn-primary btn-sm" onclick="openRxOrder('+m.id+',\''+esc(m.name)+'\')"><i class="fas fa-upload"></i> Upload Rx &amp; Order</button>'
+        : '<a href="pharmacies.html" class="btn btn-primary btn-sm"><i class="fas fa-shopping-cart"></i> Order Now</a>'
+      )+
+    '</div>'+
+    '<div class="ph-slide" id="ps-'+m.id+'"></div>'+
+  '</div>';
+}
+
+var loadedPhs2={};
+function phDist(lat1,lng1,lat2,lng2){
+  var R=6371,dL=(lat2-lat1)*Math.PI/180,dN=(lng2-lng1)*Math.PI/180;
+  var a=Math.sin(dL/2)*Math.sin(dL/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dN/2)*Math.sin(dN/2);
+  return Math.round(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))*10)/10;
+}
+
+function renderPhList(mid, phs, userLat, userLng){
+  var city=val('cityf');
+  var filtered=city?phs.filter(function(p){return p.city===city;}):phs;
+  if(!filtered.length){
+    return '<div style="padding:14px;text-align:center;font-size:13px;color:#8896ab">Not stocked'+(city?' in '+city:'')+' currently</div>';
+  }
+  if(userLat&&userLng){
+    filtered.forEach(function(p){p._km=phDist(userLat,userLng,parseFloat(p.latitude),parseFloat(p.longitude));});
+    filtered.sort(function(a,b){return a._km-b._km;});
+  }
+  var html='<div style="background:#f8fafc;border-top:1px solid #e2e8f0">';
+  filtered.forEach(function(p,i){
+    var isNearest=i===0&&userLat;
+    html+='<div class="ph-row" style="'+(isNearest?'background:#f0fdf4;':'')+'">'+
+      '<div style="flex:1;min-width:0">'+
+        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+
+          '<div style="font-weight:700;font-size:13px;color:#0b0f1a">'+esc(p.name)+'</div>'+
+          (isNearest?'<span style="font-size:10px;font-weight:700;color:#0a7c42;background:#d1fae5;padding:2px 8px;border-radius:10px">📍 Nearest</span>':'')+
+          (p._km!==undefined?'<span style="font-size:10px;color:#64748b;background:#f1f5f9;padding:2px 7px;border-radius:10px">'+p._km+' km</span>':'')+
+        '</div>'+
+        '<div style="font-size:11px;color:#8896ab;margin-top:2px"><i class="fas fa-map-marker-alt" style="color:#0052cc"></i> '+esc(p.address)+'</div>'+
+        (p.opening_hours?'<div style="font-size:11px;color:#8896ab"><i class="fas fa-clock"></i> '+esc(p.opening_hours)+'</div>':'')+
+        (p.pharmacist_name?'<div style="font-size:11px;color:#0a7c42"><i class="fas fa-user-md"></i> '+esc(p.pharmacist_name)+'</div>':'')+
+      '</div>'+
+      '<div style="text-align:right;flex-shrink:0">'+
+        '<div style="font-size:15px;font-weight:900;color:#0052cc">'+fmtPrice(p.price)+'</div>'+
+        '<div style="font-size:11px;color:#8896ab;margin-bottom:5px">'+p.quantity+' in stock</div>'+
+        '<a href="pharmacies.html?pharmacy_id='+p.id+'&medicine_id='+mid+'" class="btn btn-primary btn-sm"><i class="fas fa-shopping-cart"></i> Order Here</a>'+
+      '</div>'+
+    '</div>';
+  });
+  html+='</div>';
+  return html;
+}
+
+var phCache={};
+async function togglePhs(mid){
+  var slide=document.getElementById('ps-'+mid);
+  if(slide.classList.contains('open')){slide.classList.remove('open');return;}
+  document.querySelectorAll('.ph-slide.open').forEach(function(s){s.classList.remove('open');});
+  slide.classList.add('open');
+  slide.innerHTML='<div style="padding:14px;text-align:center;color:#8896ab"><i class="fas fa-spinner fa-spin"></i> Finding nearest pharmacies…</div>';
+  
+  // Fetch pharmacy data if not cached
+  if(!phCache[mid]){
+    var r=await api('get_medicine_pharmacies',{medicine_id:mid});
+    phCache[mid]=r.data||[];
+  }
+  var phs=phCache[mid];
+  
+  // Try to get user location for sorting
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(
+      function(pos){
+        slide.innerHTML=renderPhList(mid,phs,pos.coords.latitude,pos.coords.longitude);
+      },
+      function(){
+        // No location - show unsorted
+        slide.innerHTML=renderPhList(mid,phs,null,null);
+      },
+      {timeout:3000,maximumAge:60000}
+    );
+  } else {
+    slide.innerHTML=renderPhList(mid,phs,null,null);
+  }
+}
+
+// ── Rx+Order combined modal ─────────────────────────────────
+async function openRxOrder(medId, medName){
+  if(!APP.user){ toast('Please sign in to order medicines','error'); setTimeout(function(){location.href=window._BASE+'pages/login.html';},800); return; }
+  romMedId=medId; romMedName=medName; romSelPhId=null; romRxId=null;
+  document.getElementById('rom-title').textContent='Upload Rx & Order — '+medName;
+  document.getElementById('rom-med-name').textContent=medName;
+  document.getElementById('rom-file-label').textContent='Click or drag prescription here';
+  document.getElementById('rom-file').value='';
+  document.getElementById('rom-notes').value='';
+  document.getElementById('rom-notes-row').style.display='none';
+  document.getElementById('rom-rx-status').style.display='none';
+  document.getElementById('rom-upload-section').style.display='block';
+  document.getElementById('rom-drop').style.borderColor='#cbd5e1';
+  document.getElementById('rom-submit-btn').innerHTML='<i class="fas fa-arrow-right"></i> Upload Prescription & Go to Order';
+  document.getElementById('rom-msg').style.display='none';
+  // Load existing approved prescriptions
+  await loadExistingRx();
+  // Load pharmacies stocking this medicine
+  await loadRomPharmacies(medId);
+  document.getElementById('rx-order-modal').style.display='flex';
+}
+
+async function loadExistingRx(){
+  var cont=document.getElementById('rom-existing-rx');
+  var r=await api('get_prescriptions');
+  var approved=(r.data||[]).filter(function(p){return p.status==='approved';});
+  if(!approved.length){cont.innerHTML='';return;}
+  var html='<div style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:#8896ab;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Your Approved Prescriptions</div>'+
+    approved.map(function(p){
+      return '<div onclick="selectExistingRx('+p.id+',this)" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid #e2e8f0;border-radius:9px;cursor:pointer;margin-bottom:6px;transition:all .15s" data-rxid="'+p.id+'">'+
+        '<div style="font-size:20px">📋</div>'+
+        '<div><div style="font-weight:700;font-size:13px">'+esc(p.original_filename||'Prescription #'+p.id)+'</div>'+
+        '<div style="font-size:11px;color:#8896ab">Uploaded '+fmtDate(p.created_at)+'</div></div>'+
+        '<div id="rx-check-'+p.id+'" style="margin-left:auto;width:22px;height:22px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0"></div>'+
+      '</div>';
+    }).join('')+
+  '<div style="display:flex;align-items:center;gap:8px;margin:10px 0"><div style="flex:1;height:1px;background:#e2e8f0"></div><span style="font-size:11px;color:#8896ab;font-weight:600">OR UPLOAD NEW</span><div style="flex:1;height:1px;background:#e2e8f0"></div></div>'+
+  '</div>';
+  cont.innerHTML=html;
+}
+
+function selectExistingRx(id, el){
+  // Deselect all
+  document.querySelectorAll('[data-rxid]').forEach(function(e){
+    e.style.borderColor='#e2e8f0'; e.style.background='#fff';
+    var chk=e.querySelector('[id^="rx-check-"]'); if(chk){chk.textContent='';chk.style.background='#e2e8f0';}
+  });
+  // Select this one
+  el.style.borderColor='#0052cc'; el.style.background='#e8f0fe';
+  var chk=document.getElementById('rx-check-'+id); if(chk){chk.textContent='✓';chk.style.background='#0052cc';chk.style.color='#fff';}
+  romRxId=id;
+  document.getElementById('rom-rx-status').style.display='block';
+  document.getElementById('rom-rx-status').innerHTML='<div style="background:#e8f5ee;border:1px solid #86efac;border-radius:8px;padding:8px 12px;font-size:13px;color:#065f46"><i class="fas fa-check-circle"></i> Prescription selected — you can proceed to order</div>';
+  document.getElementById('rom-submit-btn').innerHTML='<i class="fas fa-shopping-cart"></i> Go to Order with This Prescription';
+}
+
+async function loadRomPharmacies(medId){
+  var el=document.getElementById('rom-pharmacies');
+  var r=await api('get_medicine_pharmacies',{medicine_id:medId});
+  var phs=r.data||[];
+  if(!phs.length){el.innerHTML='<div style="padding:14px;text-align:center;font-size:13px;color:#8896ab">No pharmacies currently stock this medicine</div>';return;}
+  el.innerHTML=phs.map(function(p){
+    return '<div onclick="selectRomPh('+p.id+',this)" data-phid="'+p.id+'" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer;transition:background .12s">'+
+      '<div style="flex:1;min-width:0">'+
+        '<div style="font-weight:700;font-size:13px;color:#0b0f1a">'+esc(p.name)+'</div>'+
+        '<div style="font-size:11px;color:#8896ab;margin-top:2px"><i class="fas fa-map-marker-alt" style="color:#0052cc"></i> '+esc(p.city)+' · '+fmtPrice(p.price)+' · '+p.quantity+' in stock</div>'+
+        (p.opening_hours?'<div style="font-size:11px;color:#8896ab"><i class="fas fa-clock"></i> '+esc(p.opening_hours)+'</div>':'')+
+      '</div>'+
+      '<div id="ph-chk-'+p.id+'" style="width:22px;height:22px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0"></div>'+
+    '</div>';
+  }).join('');
+}
+
+function selectRomPh(id, el){
+  document.querySelectorAll('[data-phid]').forEach(function(e){
+    e.style.background='#fff';
+    var chk=e.querySelector('[id^="ph-chk-"]'); if(chk){chk.textContent='';chk.style.background='#e2e8f0';}
+  });
+  el.style.background='#e8f0fe';
+  var chk=document.getElementById('ph-chk-'+id); if(chk){chk.textContent='✓';chk.style.background='#0052cc';chk.style.color='#fff';}
+  romSelPhId=id;
+}
+
+function romOnFile(inp){
+  var f=inp.files[0]; if(!f)return;
+  document.getElementById('rom-file-label').innerHTML='<i class="fas fa-check-circle" style="color:#0052cc"></i> '+esc(f.name);
+  document.getElementById('rom-notes-row').style.display='block';
+  romRxId=null; // clear selected existing Rx
+  document.querySelectorAll('[data-rxid]').forEach(function(e){
+    e.style.borderColor='#e2e8f0'; e.style.background='#fff';
+    var chk=e.querySelector('[id^="rx-check-"]'); if(chk){chk.textContent='';chk.style.background='#e2e8f0';}
+  });
+  document.getElementById('rom-rx-status').style.display='none';
+  document.getElementById('rom-submit-btn').innerHTML='<i class="fas fa-upload"></i> Upload Prescription & Go to Order';
+}
+
+function romHandleDrop(e){
+  e.preventDefault();
+  document.getElementById('rom-drop').style.borderColor='#cbd5e1';
+  var f=e.dataTransfer.files[0]; if(!f)return;
+  var dt=new DataTransfer(); dt.items.add(f);
+  document.getElementById('rom-file').files=dt.files;
+  romOnFile({files:[f]});
+}
+
+async function romSubmit(){
+  if(!romSelPhId){ toast('Please select a pharmacy first','error'); return; }
+  var file=document.getElementById('rom-file').files[0];
+  var btn=document.getElementById('rom-submit-btn');
+  var msg=document.getElementById('rom-msg');
+
+  if(!romRxId && !file){ toast('Please upload a prescription or select an existing one','error'); return; }
+
+  // If new file selected, upload it first
+  if(file && !romRxId){
+    btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Uploading prescription…';
+    var fd=new FormData();
+    fd.append('action','upload_prescription');
+    fd.append('prescription',file);
+    fd.append('notes',(val('rom-notes')||'')+(romMedName?' [For: '+romMedName+']':''));
+    try{
+      var res=await fetch(window._API,{method:'POST',body:fd,credentials:'same-origin'});
+      var d=await res.json();
+      if(!d.success){ toast(d.message||'Upload failed','error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-upload"></i> Upload Prescription & Go to Order'; return; }
+      romRxId=d.prescription_id||null;
+      msg.style.display='block';
+      msg.innerHTML='<div style="background:#e8f5ee;border-radius:8px;padding:10px 14px;color:#065f46;font-weight:600"><i class="fas fa-check-circle"></i> Prescription uploaded! A pharmacist will review it. You can still place the order now — it will be checked before dispatch.</div>';
+    }catch(ex){ toast('Upload failed: '+ex.message,'error'); btn.disabled=false; btn.innerHTML='<i class="fas fa-upload"></i> Upload Prescription & Go to Order'; return; }
+  }
+
+  // Navigate to pharmacies page - medicine pre-added to cart, Rx pre-selected, order modal opens
+  var url=window._BASE+'pages/pharmacies.html?pharmacy_id='+romSelPhId+'&medicine_id='+romMedId+'&order=1';
+  if(romRxId) url+='&rx_id='+romRxId;
+  toast('✅ Opening order form with medicine and prescription ready…','success');
+  cm('rx-order-modal');
+  setTimeout(function(){ location.href=url; }, 600);
+  btn.disabled=false;
+}
+</script>
+</body></html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Create Account — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important}
+</style>
+<style>
+:root{--brand:#0052cc;--brand-lt:#e6f0ff;--brand-mid:#1a6bff;--success:#0a7c42;--success-lt:#e6f7ee;--warning:#b45309;--warning-lt:#fef3c7;--danger:#cc1f1f;--danger-lt:#fde8e8;--dark:#0d1117;--text:#1e2532;--muted:#64748b;--muted-lt:#94a3b8;--border:#e2e8f0;--surface:#fff;--surface-2:#f8fafc;--surface-3:#f1f5f9;--bg:#f0f4f8;--r-sm:8px;--r:12px;--r-lg:18px;--hh:64px;--primary:#0052cc;--primary-lt:#e6f0ff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0;-webkit-font-smoothing:antialiased}
+</style>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head>
+<body>
+<div class="auth-layout">
+  <!-- LEFT PANEL -->
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="ico">💊</div>
+      <div><div class="nm">PharmaConnect</div><div class="sb">Rwanda</div></div>
+    </div>
+    <div class="auth-hero">
+      <h2>Your health,<br>delivered safely</h2>
+      <p>Join thousands of patients across Kigali and Musanze ordering medicines from verified pharmacies.</p>
+    </div>
+    <div class="auth-feats">
+      <div class="auth-feat"><div class="fi"><i class="fas fa-map-marked-alt"></i></div><span>Find pharmacies near you on GPS map</span></div>
+      <div class="auth-feat"><div class="fi"><i class="fas fa-shield-alt"></i></div><span>Email verified accounts — fully secure</span></div>
+      <div class="auth-feat"><div class="fi"><i class="fas fa-truck"></i></div><span>Order and track delivery to your door</span></div>
+      <div class="auth-feat"><div class="fi"><i class="fas fa-comments"></i></div><span>Chat directly with your pharmacist</span></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="auth-right">
+    <div class="auth-box">
+
+      <!-- STEP 1: Details -->
+      <div id="step1">
+        <div style="margin-bottom:28px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <span style="width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800">1</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:600">STEP 1 OF 2</span>
+          </div>
+          <h1>Create your account</h1>
+          <p class="auth-sub">Fill in your details, then we'll verify your email</p>
+        </div>
+        <div class="alert alert-err" id="e1"><i class="fas fa-exclamation-circle"></i><span id="e1-msg"></span></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Full Name <span>*</span></label>
+            <div class="input-wrap"><i class="fas fa-user"></i><input type="text" id="r-name" class="form-control" placeholder="Jean Uwimana"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <div class="input-wrap"><i class="fas fa-phone"></i><input type="tel" id="r-phone" class="form-control" placeholder="+250 788 000 000"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address <span>*</span></label>
+          <div class="input-wrap"><i class="fas fa-envelope"></i><input type="email" id="r-email" class="form-control" placeholder="you@example.com"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">I am registering as <span>*</span></label>
+          <select id="r-role" class="form-control">
+            <option value="patient">👤 Patient — Order medicines</option>
+            <option value="pharmacist">🏥 Pharmacist — Manage pharmacy</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password <span>*</span></label>
+          <div style="position:relative">
+            <div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="r-pw" class="form-control" placeholder="Min 6 characters" oninput="checkPw()" style="padding-right:44px"></div>
+            <button type="button" onclick="togglePw('r-pw','r-eye')" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted)"><i class="fas fa-eye" id="r-eye"></i></button>
+          </div>
+          <div class="pw-bar"><div class="pw-fill" id="pw-fill"></div></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password <span>*</span></label>
+          <div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="r-cpw" class="form-control" placeholder="Repeat password"></div>
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" onclick="step1Next()" id="btn-step1">
+          <i class="fas fa-arrow-right"></i> Continue — Verify Email
+        </button>
+        <p style="text-align:center;margin-top:18px;font-size:13px;color:var(--muted)">
+          Already have an account? <a href="login.html" style="color:var(--brand);font-weight:700">Sign in</a>
+        </p>
+      </div>
+
+      <!-- STEP 2: OTP Verification -->
+      <div id="step2" style="display:none">
+        <div style="margin-bottom:28px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <span style="width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800">2</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:600">STEP 2 OF 2</span>
+          </div>
+          <h1>Verify your email</h1>
+          <p class="auth-sub">We sent a 6-digit code to <strong id="show-email"></strong></p>
+        </div>
+        <div class="alert alert-err" id="e2"><i class="fas fa-exclamation-circle"></i><span id="e2-msg"></span></div>
+        <div class="alert alert-suc" id="s2"><i class="fas fa-check-circle"></i><span id="s2-msg"></span></div>
+        <div id="dev-hint" style="display:none;background:#fff3cd;border:3px solid #f59e0b;border-radius:12px;padding:20px;margin:14px 0;text-align:center">
+          <div style="font-size:13px;color:#92400e;font-weight:600;margin-bottom:10px"><i class="fas fa-info-circle"></i> Gmail not configured — use this code:</div>
+          <div id="dev-code-display" style="font-size:48px;font-weight:900;letter-spacing:10px;color:#0052cc;font-family:monospace;margin:10px 0"></div>
+          <div style="font-size:12px;color:#92400e">Enter these 6 digits in the boxes below</div>
+        </div>
+        <div style="text-align:center;padding:20px 0">
+          <div style="width:64px;height:64px;background:var(--brand-lt);border-radius:18px;display:inline-flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:16px">📧</div>
+          <p style="font-size:13px;color:var(--muted)">Enter the 6-digit code from your inbox</p>
+        </div>
+        <div class="otp-row">
+          <input type="text" class="otp-input" maxlength="1" id="o0" oninput="otpNext(0)" onkeydown="otpKey(event,0)">
+          <input type="text" class="otp-input" maxlength="1" id="o1" oninput="otpNext(1)" onkeydown="otpKey(event,1)">
+          <input type="text" class="otp-input" maxlength="1" id="o2" oninput="otpNext(2)" onkeydown="otpKey(event,2)">
+          <input type="text" class="otp-input" maxlength="1" id="o3" oninput="otpNext(3)" onkeydown="otpKey(event,3)">
+          <input type="text" class="otp-input" maxlength="1" id="o4" oninput="otpNext(4)" onkeydown="otpKey(event,4)">
+          <input type="text" class="otp-input" maxlength="1" id="o5" oninput="otpNext(5)" onkeydown="otpKey(event,5)">
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" onclick="verifyOTP()" id="btn-verify">
+          <i class="fas fa-check-circle"></i> Verify & Create Account
+        </button>
+        <div style="text-align:center;margin-top:16px">
+          <button type="button" onclick="resendOTP()" style="background:none;border:none;color:var(--brand);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">
+            <i class="fas fa-redo"></i> Resend code
+          </button>
+          <span style="margin:0 8px;color:var(--muted-lt)">·</span>
+          <button type="button" onclick="goBack()" style="background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;font-family:inherit">
+            <i class="fas fa-arrow-left"></i> Go back
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="_toasts"></div>
+<script src="../js/shared.js?v=3.1"></script>
+<script>
+var regData = {};
+
+function onPageReady(){ if(APP.user) redirectByRole(APP.user.role); }
+
+function togglePw(id, ico){ var f=document.getElementById(id),i=document.getElementById(ico); if(f.type==='password'){f.type='text';i.className='fas fa-eye-slash';}else{f.type='password';i.className='fas fa-eye';} }
+
+function checkPw(){
+  var pw=document.getElementById('r-pw').value;
+  var score=pw.length<6?0:pw.length<10?1:/[A-Z]/.test(pw)&&/[0-9]/.test(pw)&&pw.length>=10?3:2;
+  var f=document.getElementById('pw-fill');
+  var cols=['#cc1f1f','#b45309','#0a7c42','#0052cc'];
+  var pcts=['20%','50%','80%','100%'];
+  f.style.width=pcts[score]; f.style.background=cols[score];
+}
+
+async function step1Next(){
+  var name=val('r-name'), email=val('r-email'), pw=document.getElementById('r-pw').value, cpw=document.getElementById('r-cpw').value;
+  var role=val('r-role'), phone=val('r-phone');
+  if(!name) return showErr('e1','e1-msg','Full name is required.');
+  if(!email) return showErr('e1','e1-msg','Email address is required.');
+  if(pw.length<6) return showErr('e1','e1-msg','Password must be at least 6 characters.');
+  if(pw!==cpw) return showErr('e1','e1-msg','Passwords do not match.');
+  regData={name,email,phone,role,pw};
+  var btn=document.getElementById('btn-step1'); btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Sending code…';
+  var r=await api('send_otp',{email:email,full_name:name,purpose:'register'});
+  btn.disabled=false; btn.innerHTML='<i class="fas fa-arrow-right"></i> Continue — Verify Email';
+  if(!r.success) return showErr('e1','e1-msg',r.message);
+  document.getElementById('step1').style.display='none';
+  document.getElementById('step2').style.display='block';
+  document.getElementById('show-email').textContent=email;
+  // Dev mode: show code if returned
+  if(r.dev_code){
+    document.getElementById('dev-hint').style.display='block';
+    var code=r.dev_code;
+    document.getElementById('dev-code-display').textContent=code;
+    // Auto-fill the OTP boxes
+    for(var i=0;i<6;i++){ var box=document.getElementById('o'+i); if(box) box.value=code[i]||''; }
+  }
+  document.getElementById('o0').focus();
+}
+
+function otpNext(i){ var v=document.getElementById('o'+i).value.replace(/\D/g,''); document.getElementById('o'+i).value=v; if(v&&i<5)document.getElementById('o'+(i+1)).focus(); if(i===5&&v)verifyOTP(); }
+function otpKey(e,i){ if(e.key==='Backspace'&&!document.getElementById('o'+i).value&&i>0)document.getElementById('o'+(i-1)).focus(); }
+function getOTP(){ return [0,1,2,3,4,5].map(function(i){return document.getElementById('o'+i).value;}).join(''); }
+
+async function verifyOTP(){
+  var code=getOTP();
+  if(code.length<6) return showErr('e2','e2-msg','Enter all 6 digits of the code.');
+  var btn=document.getElementById('btn-verify'); btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Verifying…';
+  // First verify the OTP
+  var r=await api('verify_otp',{email:regData.email,code:code,purpose:'register'});
+  if(!r.success){ btn.disabled=false; btn.innerHTML='<i class="fas fa-check-circle"></i> Verify & Create Account'; return showErr('e2','e2-msg',r.message); }
+  // Then register
+  var r2=await api('register_verified',{full_name:regData.name,email:regData.email,phone:regData.phone,role:regData.role,password:regData.pw});
+  btn.disabled=false; btn.innerHTML='<i class="fas fa-check-circle"></i> Verify & Create Account';
+  if(!r2.success) return showErr('e2','e2-msg',r2.message);
+  APP.user=r2.user; toast('Welcome, '+regData.name.split(' ')[0]+'! Account created.','success');
+  setTimeout(function(){ redirectByRole(r2.user.role); },900);
+}
+
+async function resendOTP(){
+  var r=await api('send_otp',{email:regData.email,full_name:regData.name,purpose:'register'});
+  if(r.success){
+    toast('New code sent!','success');
+    if(r.dev_code){
+      document.getElementById('dev-hint').style.display='block';
+      document.getElementById('dev-code-display').textContent=r.dev_code;
+      for(var i=0;i<6;i++){var box=document.getElementById('o'+i);if(box)box.value=r.dev_code[i]||'';}
+    }
+  } else toast(r.message,'error');
+}
+
+function goBack(){ document.getElementById('step2').style.display='none'; document.getElementById('step1').style.display='block'; }
+
+function showErr(elId, msgId, msg){ var e=document.getElementById(elId); document.getElementById(msgId).textContent=msg; e.classList.add('show'); setTimeout(function(){e.classList.remove('show');},5000); }
+
+function redirectByRole(role){
+  var b=window._BASE;
+  if(role==='admin') location.href=b+'pages/admin/dashboard.html';
+  else if(role==='pharmacist') location.href=b+'pages/pharmacist/dashboard.html';
+  else location.href=b+'pages/patient/dashboard.html';
+}
+</script>
+</body></html>

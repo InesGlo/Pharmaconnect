@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Pharmacies — PharmaConnect Rwanda</title>
+
+<link rel="stylesheet" href="../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../css/leaflet.min.css">
+<link rel="stylesheet" href="../css/style.css?v=3.1">
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#1e2532;background:#f0f4f8}
+  .stock-panel,.cart-panel{color:#1e2532;background:#ffffff}
+  body{overflow-x:hidden}
+  #map{height:320px;border-radius:var(--r);border:1px solid var(--border);margin-bottom:18px}
+  
+  /* Stock side panel */
+  .stock-panel{position:fixed;top:0;right:-480px;width:480px;height:100vh;background:var(--surface);border-left:1px solid var(--border);z-index:600;transition:right .3s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-6px 0 30px rgba(0,0,0,.12)}
+  .stock-panel.open{right:0}
+  .sp-head{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0;background:var(--surface)}
+  .sp-body{flex:1;overflow-y:auto}
+  .med-row{padding:14px 16px;border-bottom:1px solid var(--border);transition:background .12s}
+  .med-row:hover{background:var(--surface-2)}
+  .qty-ctrl{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .qty-btn{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:inherit;color:var(--dark)}
+  .qty-btn:hover{border-color:var(--brand);background:var(--brand-lt);color:var(--brand)}
+  .qty-num{font-weight:800;font-size:15px;min-width:22px;text-align:center;color:var(--brand)}
+
+  /* Cart panel - slides in from right OVER stock panel */
+  .cart-panel{position:fixed;top:0;right:-420px;width:420px;height:100vh;background:var(--surface);border-left:1px solid var(--border);z-index:700;transition:right .3s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-8px 0 40px rgba(0,0,0,.18)}
+  .cart-panel.open{right:0}
+  .cart-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:linear-gradient(135deg,var(--brand),var(--brand-mid));color:#fff}
+  .cart-body{flex:1;overflow-y:auto;padding:16px}
+  .cart-item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);gap:10px}
+  .cart-foot{padding:16px 20px;border-top:1px solid var(--border);background:var(--surface-2);flex-shrink:0}
+  .cart-total{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:16px;font-weight:800}
+  
+  /* Cart FAB button */
+  .cart-fab{position:fixed;bottom:28px;right:28px;z-index:500;background:linear-gradient(135deg,var(--brand),var(--brand-mid));color:#fff;border:none;border-radius:50px;padding:14px 22px;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 6px 28px rgba(0,82,204,.45);display:none;align-items:center;gap:10px;font-family:inherit;white-space:nowrap;transition:all .2s;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 6px 28px rgba(0,82,204,.45)}50%{box-shadow:0 6px 36px rgba(0,82,204,.7)}}
+  
+  /* Overlay */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:550;display:none;backdrop-filter:blur(2px)}
+  .overlay.show{display:block}
+</style>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important}
+</style>
+<style>
+:root{--brand:#0052cc;--brand-lt:#e6f0ff;--brand-mid:#1a6bff;--success:#0a7c42;--success-lt:#e6f7ee;--warning:#b45309;--warning-lt:#fef3c7;--danger:#cc1f1f;--danger-lt:#fde8e8;--dark:#0d1117;--text:#1e2532;--muted:#64748b;--muted-lt:#94a3b8;--border:#e2e8f0;--surface:#fff;--surface-2:#f8fafc;--surface-3:#f1f5f9;--bg:#f0f4f8;--r-sm:8px;--r:12px;--r-lg:18px;--hh:64px;--primary:#0052cc;--primary-lt:#e6f0ff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0;-webkit-font-smoothing:antialiased}
+</style>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+
+<div class="page-wrap">
+  <div class="page-head">
+    <div>
+      <h1><span class="ico"><i class="fas fa-map-marked-alt"></i></span> Pharmacies</h1>
+      <p class="page-sub">Find a pharmacy, view stock, add to cart and place your order</p>
+    </div>
+    <button class="btn btn-ghost" onclick="locateMe()"><i class="fas fa-location-arrow"></i> My Location</button>
+  </div>
+
+  <!-- Filters -->
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <select id="city-f" class="filter-select" onchange="applyFilters()">
+      <option value="">🌍 All Pharmacies</option>
+      <option value="__near__">📍 Nearest to Me</option>
+      <option value="Kigali">🏙️ Kigali</option>
+      <option value="Musanze">🏔️ Musanze</option>
+    </select>
+    <div class="search-bar">
+      <i class="fas fa-search"></i>
+      <input type="text" id="ph-q" placeholder="Search pharmacies by name or address…" oninput="applyFilters()">
+    </div>
+  </div>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- Pharmacy list -->
+  <div id="ph-list"></div>
+</div>
+
+<!-- ── STOCK PANEL ──────────────────────────────────────────── -->
+<div class="stock-panel" id="stock-panel">
+  <div class="sp-head">
+    <div>
+      <div id="sp-name" style="font-weight:800;font-size:15px;color:var(--dark)"></div>
+      <div id="sp-hours" style="font-size:12px;color:var(--muted);margin-top:3px"></div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="closeStock()"><i class="fas fa-times"></i> Close</button>
+  </div>
+  <div id="sp-body" class="sp-body"></div>
+</div>
+
+<!-- ── CART PANEL ───────────────────────────────────────────── -->
+<div class="cart-panel" id="cart-panel">
+  <div class="cart-head">
+    <div>
+      <div style="font-size:11px;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Your Cart</div>
+      <div id="cart-ph-name" style="font-size:16px;font-weight:800"></div>
+    </div>
+    <button onclick="closeCart()" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="cart-body" id="cart-body">
+    <div class="state-box"><i class="fas fa-shopping-cart"></i><p>Your cart is empty</p></div>
+  </div>
+  <div class="cart-foot" id="cart-foot" style="display:none">
+    <div class="cart-total">
+      <span style="color:var(--muted)">Total</span>
+      <span id="cart-total-amt" style="color:var(--brand);font-size:20px"></span>
+    </div>
+    <button class="btn btn-primary btn-full btn-lg" onclick="openOrderModal()">
+      <i class="fas fa-check-circle"></i> Proceed to Order
+    </button>
+  </div>
+</div>
+
+<!-- Overlay behind panels -->
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+<!-- Cart FAB -->
+<button class="cart-fab" id="cart-fab" onclick="openCart()">
+  <i class="fas fa-shopping-cart"></i>
+  <span id="cart-fab-txt">0 items</span>
+  <span id="cart-fab-total" style="background:rgba(255,255,255,.25);padding:3px 9px;border-radius:20px;font-size:12px"></span>
+</button>
+
+<!-- ── ORDER MODAL ──────────────────────────────────────────── -->
+<div class="modal-backdrop" id="order-modal" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span><i class="fas fa-receipt" style="color:var(--brand)"></i> Confirm Order</span>
+      <button class="modal-close" onclick="closeModal('order-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <!-- Order summary -->
+      <div id="order-summary"></div>
+
+      <!-- Prescription -->
+      <div id="rx-section" style="display:none;margin-bottom:16px">
+        <div style="background:#fef3c7;border:1.5px solid #f59e0b;border-radius:10px;padding:11px 14px;margin-bottom:12px;font-size:13px;color:#92400e;display:flex;align-items:center;gap:8px">
+          <i class="fas fa-exclamation-triangle"></i>
+          <span><strong>Prescription required</strong> — some items in your cart need a valid prescription</span>
+        </div>
+
+        <!-- Existing prescriptions selector -->
+        <div id="rx-existing-wrap">
+          <div class="form-group" style="margin-bottom:8px">
+            <label class="form-label"><i class="fas fa-file-medical" style="color:#0052cc"></i> Attach an existing prescription</label>
+            <select id="rx-select" class="form-control">
+              <option value="">— Select a prescription —</option>
+            </select>
+          </div>
+          <div id="rx-none-msg" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:13px;color:#64748b;margin-bottom:10px">
+            You have no approved prescriptions yet. Upload one below.
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div style="display:flex;align-items:center;gap:10px;margin:12px 0">
+          <div style="flex:1;height:1px;background:#e2e8f0"></div>
+          <span style="font-size:12px;color:#8896ab;font-weight:600">OR UPLOAD NEW</span>
+          <div style="flex:1;height:1px;background:#e2e8f0"></div>
+        </div>
+
+        <!-- Inline upload zone -->
+        <div id="rx-upload-zone"
+          style="border:2px dashed #cbd5e1;border-radius:10px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;background:#f8fafc;margin-bottom:10px;position:relative"
+          onclick="document.getElementById('rx-file-inp').click()"
+          ondragover="event.preventDefault();this.style.borderColor='#0052cc';this.style.background='#e6f0ff'"
+          ondragleave="this.style.borderColor='#cbd5e1';this.style.background='#f8fafc'"
+          ondrop="handleRxDrop(event)">
+          <div id="rx-img-preview" style="display:none;margin-bottom:10px">
+            <img id="rx-preview-img" src="" alt="Prescription preview" style="max-width:100%;max-height:180px;border-radius:8px;border:1.5px solid #0052cc;object-fit:contain">
+          </div>
+          <div style="font-size:28px;margin-bottom:8px" id="rx-upload-icon">📋</div>
+          <div style="font-weight:700;font-size:13px;color:#0b0f1a" id="rx-drop-lbl">Click or drag prescription here</div>
+          <div style="font-size:11px;color:#8896ab;margin-top:3px">Photo (JPG/PNG) or PDF — max 5MB</div>
+        </div>
+        <input type="file" id="rx-file-inp" accept=".jpg,.jpeg,.png,.pdf" style="display:none" onchange="onRxFilePicked(this)">
+
+        <!-- Upload notes + button — hidden until file selected -->
+        <div id="rx-upload-form" style="display:none">
+          <div style="margin-bottom:10px">
+            <label style="display:block;font-size:12px;font-weight:600;color:#0b0f1a;margin-bottom:5px">Notes (optional)</label>
+            <input type="text" id="rx-upload-notes" class="form-control" placeholder="e.g. Dr. Uwimana, Kigali Hospital, April 2026" style="font-size:13px">
+          </div>
+          <button class="btn btn-success btn-sm" style="width:100%;justify-content:center" onclick="uploadRxInline()" id="rx-upload-btn">
+            <i class="fas fa-upload"></i> Upload &amp; Use This Prescription
+          </button>
+        </div>
+      </div>
+
+      <!-- Delivery -->
+      <div class="form-group">
+        <label class="form-label">Delivery Address <span style="font-weight:400;color:var(--muted)">(optional — leave blank for pickup)</span></label>
+        <div class="input-wrap"><i class="fas fa-map-marker-alt"></i><input type="text" id="del-addr" class="form-control" placeholder="e.g. KN 5 Ave, Kigali or Musanze Town Centre"></div>
+      </div>
+
+      <!-- Payment -->
+      <div class="form-group">
+        <label class="form-label">Payment Method</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px">
+          <div id="pay-mtn" onclick="selPay('mobile_money')" style="border:2px solid #e2e8f0;border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;transition:all .18s">
+            <div style="font-size:26px;margin-bottom:5px">📱</div>
+            <div style="font-weight:800;font-size:12px">MTN MoMo</div>
+            <div style="font-size:10px;color:#64748b;margin-top:2px">MTN Rwanda</div>
+          </div>
+          <div id="pay-airtel" onclick="selPay('airtel_money')" style="border:2px solid #e2e8f0;border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;transition:all .18s">
+            <div style="font-size:26px;margin-bottom:5px">📲</div>
+            <div style="font-weight:800;font-size:12px">Airtel Money</div>
+            <div style="font-size:10px;color:#64748b;margin-top:2px">Airtel Rwanda</div>
+          </div>
+          <div id="pay-card" onclick="selPay('card')" style="border:2px solid #e2e8f0;border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;transition:all .18s">
+            <div style="font-size:26px;margin-bottom:5px">💳</div>
+            <div style="font-weight:800;font-size:12px">Bank Card</div>
+            <div style="font-size:10px;color:#64748b;margin-top:2px">Visa / Mastercard</div>
+          </div>
+        </div>
+        <!-- MoMo/Airtel form -->
+        <div id="momo-form-o" style="display:none;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:4px">
+          <div id="momo-label-o" style="font-weight:700;font-size:13px;color:#0b0f1a;margin-bottom:10px">📱 MTN MoMo Number</div>
+          <div style="display:flex;align-items:center;gap:0;border:1.5px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#fff;margin-bottom:8px">
+            <span style="padding:11px 12px;background:#f1f5f9;border-right:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#4a5568;white-space:nowrap">🇷🇼 +250</span>
+            <input type="tel" id="momo-phone-o" placeholder="788 000 000" maxlength="9"
+              style="flex:1;border:none;outline:none;padding:11px 12px;font-size:15px;font-family:inherit;font-weight:600;color:#0b0f1a;background:transparent"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+          </div>
+          <div style="font-size:11px;color:#8896ab">You will receive a payment prompt on this number</div>
+        </div>
+        <!-- Card form -->
+        <div id="card-form-o" style="display:none;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:4px">
+          <div style="font-weight:700;font-size:13px;color:#0b0f1a;margin-bottom:10px">💳 Card Details</div>
+          <input type="text" id="card-num-o" placeholder="Card number" maxlength="19"
+            style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;margin-bottom:10px;letter-spacing:1px"
+            oninput="var v=this.value.replace(/\D/g,'').substring(0,16);this.value=v.match(/.{1,4}/g)?v.match(/.{1,4}/g).join(' '):v">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <input type="text" id="card-exp-o" placeholder="MM/YY" maxlength="5"
+              style="padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box"
+              oninput="var v=this.value.replace(/\D/g,'');if(v.length>=2)v=v.substring(0,2)+'/'+v.substring(2,4);this.value=v">
+            <input type="text" id="card-cvv-o" placeholder="CVV" maxlength="3"
+              style="padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg" onclick="submitOrder()" id="place-btn">
+        <i class="fas fa-check-circle"></i> Place Order
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="_toasts"></div>
+<script src="../js/leaflet/leaflet.min.js"></script>
+<script src="../js/shared.js?v=3.1"></script>
+<script>
+var map, markers=[], allPhs=[], curPhId=null, curPhName='', payMethod='';
+// Persist cart across page navigation
+var cart={};
+try{ var _sc=sessionStorage.getItem('pharmaCart'); if(_sc) cart=JSON.parse(_sc); }catch(e){}
+function saveCart(){ try{sessionStorage.setItem('pharmaCart',JSON.stringify(cart));}catch(e){} }
+
+function onPageReady(){
+  map=L.map('map').setView([-1.9403,29.8739],8); // Rwanda center
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
+  loadPharmacies();
+  // Auto-locate user on load
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat=pos.coords.latitude,lng=pos.coords.longitude;
+      // Don't restrict to Rwanda - work anywhere
+      map.setView([lat,lng],13);
+      // Add user marker
+      L.circleMarker([lat,lng],{radius:10,color:'#0052cc',fillColor:'#0052cc',fillOpacity:.4,weight:3})
+        .addTo(map).bindPopup('<b>📍 You are here</b>').openPopup();
+      // Sort pharmacies by distance from user
+      allPhs.forEach(function(p){p.distance=haversine(lat,lng,p.latitude,p.longitude);});
+      allPhs.sort(function(a,b){return (a.distance||999)-(b.distance||999);});
+      applyFilters();
+      toast('📍 Showing pharmacies nearest to you','success');
+    },function(){
+      // No location - just show Rwanda overview
+    },{timeout:5000,maximumAge:30000});
+  }
+}
+
+// Read URL params — called after pharmacies are loaded
+async function handleUrlParams(){
+  var params=new URLSearchParams(location.search);
+  var phId=params.get('pharmacy_id');
+  var medId=params.get('medicine_id');
+  var medName=params.get('medicine_name')||'';
+  var rxId=params.get('rx_id'); // prescription already uploaded
+  var autoOrder=params.get('order')==='1'; // auto open order modal
+  if(!phId) return;
+
+  var ph=allPhs.find(function(p){return String(p.id)===String(phId);});
+  if(!ph) return;
+
+  // Show banner
+  var banner=document.createElement('div');
+  banner.id='auto-banner';
+  banner.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#0052cc;color:#fff;padding:12px 22px;border-radius:50px;font-size:13px;font-weight:700;z-index:400;box-shadow:0 4px 20px rgba(0,82,204,.5);display:flex;align-items:center;gap:10px;white-space:nowrap';
+  banner.innerHTML='<i class="fas fa-spinner fa-spin"></i> Opening '+esc(ph.name)+'…';
+  document.body.appendChild(banner);
+
+  selectPh(ph.id);
+  setTimeout(function(){
+    var card=document.getElementById('phc-'+ph.id);
+    if(card) card.scrollIntoView({behavior:'smooth',block:'center'});
+  },300);
+
+  await loadStock(ph.id, ph.name, ph.opening_hours||'');
+
+  if(medId){
+    await autoAddMedicine(ph.id, parseInt(medId), medName);
+  }
+
+  // If prescription was already uploaded, auto-select it in the Rx section
+  if(rxId){
+    window._pendingRxId=rxId;
+    banner.innerHTML='<i class="fas fa-check-circle"></i> '+(medName?esc(medName)+' added':' Pharmacy opened')+' — prescription attached';
+    banner.style.background='#0a7c42';
+    // Auto-open the order modal right away
+    setTimeout(async function(){
+      await openOrderModal();
+      // Pre-select the prescription
+      var sel=document.getElementById('rx-select');
+      if(sel){
+        sel.value=rxId;
+        // If not in options, reload
+        if(!sel.value){
+          await loadRxOptions(rxId);
+        }
+      }
+    }, 800);
+  } else {
+    banner.innerHTML='<i class="fas fa-check-circle"></i> '+(medName?esc(medName)+' added to cart from ':'')+esc(ph.name);
+    banner.style.background='#0a7c42';
+  }
+
+  setTimeout(function(){ if(banner.parentNode) banner.remove(); }, 3500);
+}
+
+async function autoAddMedicine(phId, medId, medName){
+  // Wait for stock panel to render, try for 5 seconds
+  var tries=0;
+  while(tries<30){
+    // Look for the + button for this medicine in the stock panel
+    var allBtns=document.querySelectorAll('.qty-btn');
+    var found=false;
+    allBtns.forEach(function(btn){
+      if(!found){
+        var ph=btn.dataset.ph||''; var id=btn.dataset.id||''; var delta=btn.dataset.delta||'';
+        if(String(ph)===String(phId)&&String(id)===String(medId)&&delta==='1'){
+          btn.click();
+          found=true;
+        }
+      }
+    });
+    if(found){
+      toast('✅ '+(medName||'Medicine')+' added to cart!','success');
+      setTimeout(updateCartFab, 400);
+      return;
+    }
+    await new Promise(function(r){setTimeout(r,200);});
+    tries++;
+  }
+  // Fallback: manually add to cart
+  if(phId&&medId){
+    if(!cart[phId]) cart[phId]={};
+    // Get price from stock data
+    var stockItems=allPhs.find(function(p){return String(p.id)===String(phId);});
+    cart[phId][medId]={name:medName||'Medicine',price:0,qty:1,maxQty:999,requiresRx:true};
+    updateCartFab();
+    toast(medName+' added to cart. Check price in the stock panel.','success');
+  }
+}
+
+async function loadPharmacies(){
+  var r=await api('get_pharmacies'); allPhs=r.data||[]; applyFilters();
+  setTimeout(handleUrlParams, 400);
+  // Restore cart state from sessionStorage and update UI
+  updateCartFab();
+  // Re-render cart panel if it's already open (in case it showed pharmacy name wrong)
+  if(document.getElementById('cart-panel').classList.contains('open')){
+    renderCartPanel();
+  }
+}
+
+function applyFilters(){
+  var city=val('city-f'), q=(val('ph-q')||'').toLowerCase();
+  var nearMe=city==='__near__';
+  var cityFilter=nearMe?'':city;
+  var list=allPhs.filter(function(p){return(!cityFilter||p.city===cityFilter)&&(!q||p.name.toLowerCase().includes(q.toLowerCase())||p.address.toLowerCase().includes(q.toLowerCase()));});
+  if(nearMe) list.sort(function(a,b){return (a.distance||9999)-(b.distance||9999);});
+  renderList(list); placeMarkers(list);
+}
+
+function renderList(list){
+  var el=document.getElementById('ph-list');
+  if(!list.length){el.innerHTML=emptyHTML('No pharmacies found.');return;}
+  el.innerHTML=list.map(function(p,i){
+    var cityBadge='<span style="font-size:10px;margin-left:8px;background:#e8f0fe;color:#0052cc;padding:2px 8px;border-radius:10px;font-weight:700">'+esc(p.city)+'</span>';
+    return '<div class="ph-card" id="phc-'+p.id+'" onclick="selectPh('+p.id+')">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">'+
+        '<div style="flex:1">'+
+          '<div style="font-weight:800;font-size:15px;color:var(--dark)">'+esc(p.name)+cityBadge+'</div>'+
+          '<div style="font-size:12px;color:var(--muted);margin-top:5px"><i class="fas fa-map-marker-alt" style="color:var(--brand)"></i> '+esc(p.address)+'</div>'+
+          (p.distance?'<div style="font-size:12px;font-weight:700;color:var(--brand);margin-top:4px"><i class="fas fa-route"></i> '+p.distance+' km from you</div>':'')+
+          '<div style="font-size:12px;color:var(--muted-lt);margin-top:4px"><i class="fas fa-clock"></i> '+esc(p.opening_hours||'')+'</div>'+
+        '</div>'+
+        '<button class="btn btn-primary" style="flex-shrink:0" onclick="event.stopPropagation();loadStock('+p.id+',\''+esc(p.name)+'\',\''+esc(p.opening_hours||'')+'\')">'+
+          '<i class="fas fa-pills"></i> View Stock</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function placeMarkers(list){
+  markers.forEach(function(m){map.removeLayer(m);}); markers=[];
+  list.forEach(function(p){
+    var ico=L.divIcon({
+      html:'<div style="width:34px;height:34px;background:#0052cc;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12px;border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.3)">'+esc(p.name.charAt(0))+'</div>',
+      className:'', iconSize:[34,34], iconAnchor:[17,17]
+    });
+    var m=L.marker([p.latitude,p.longitude],{icon:ico}).addTo(map);
+    m.bindPopup('<div style="font-family:Inter,sans-serif;min-width:200px;padding:4px">'+
+      '<div style="font-weight:800;font-size:14px;margin-bottom:4px">'+p.name+'</div>'+
+      '<div style="font-size:12px;color:#64748b;margin-bottom:10px">'+p.address+'</div>'+
+      '<button onclick="loadStock('+p.id+',\''+p.name.replace(/'/g,'')+'\',\'\')" style="width:100%;padding:8px;background:#0052cc;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px">'+
+        'View Stock & Order</button></div>');
+    m.on('click',function(){selectPh(p.id);});
+    markers.push(m);
+  });
+  if(list.length){try{map.fitBounds(L.featureGroup(markers).getBounds().pad(.15));}catch(e){}}
+}
+
+function selectPh(id){
+  document.querySelectorAll('.ph-card').forEach(function(c){c.classList.remove('selected');});
+  var card=document.getElementById('phc-'+id);
+  if(card){card.classList.add('selected');card.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  var ph=allPhs.find(function(p){return p.id==id;});
+  if(ph) map.setView([ph.latitude,ph.longitude],15);
+}
+
+async function loadStock(phId,phName,hours){
+  curPhId=phId; curPhName=phName;
+  document.getElementById('sp-name').textContent=phName;
+  document.getElementById('sp-hours').textContent=hours;
+  document.getElementById('sp-body').innerHTML=loadingHTML();
+  document.getElementById('stock-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+
+  var r=await api('get_pharmacy_medicines',{pharmacy_id:phId});
+  var items=r.data||[];
+  if(!items.length){document.getElementById('sp-body').innerHTML=emptyHTML('No medicines in stock.');return;}
+
+  renderStock(items, phId, phName);
+}
+
+function renderStock(items, phId, phName){
+  document.getElementById('sp-body').innerHTML=
+    '<div style="padding:12px 16px;background:var(--brand-lt);border-bottom:1px solid var(--border);font-size:13px;color:var(--brand);font-weight:600">'+
+      '<i class="fas fa-info-circle"></i> Click Add to put items in your cart</div>'+
+    items.map(function(m){
+      var inCart=cart[phId]&&cart[phId][m.id];
+      var qty=inCart?inCart.qty:0;
+      var stock=parseInt(m.quantity)||0;
+      var stockColor=stock>50?'var(--success)':stock>10?'var(--warning)':'var(--danger)';
+      return '<div class="med-row" id="mrow-'+m.id+'" style="background:#fff;color:#1e2532">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">'+
+          '<div style="flex:1;min-width:0">'+
+            '<div style="font-weight:700;font-size:14px;color:var(--dark)">'+esc(m.name)+
+              (m.requires_prescription?'<span class="badge badge-rx" style="font-size:10px;margin-left:6px">Rx</span>':'<span class="badge badge-otc" style="font-size:10px;margin-left:6px">OTC</span>')+
+            '</div>'+
+            '<div style="font-size:12px;color:var(--muted);margin-top:2px">'+esc(m.dosage_form||'')+' · '+esc(m.strength||'')+'</div>'+
+            '<div style="display:flex;align-items:center;gap:10px;margin-top:6px">'+
+              '<span style="font-size:15px;font-weight:800;color:var(--brand)">'+fmtPrice(m.price)+'</span>'+
+              '<span style="font-size:11px;color:'+stockColor+'"><i class="fas fa-boxes"></i> '+stock+' in stock</span>'+
+            '</div>'+
+          '</div>'+
+          '<div class="qty-ctrl">'+
+            (qty>0?
+              '<button class="qty-btn" onclick="changeQty('+phId+','+m.id+',\''+esc(m.name)+'\','+m.price+','+stock+',-1,'+(m.requires_prescription?1:0)+')">−</button>'+
+              '<span class="qty-num">'+qty+'</span>':'')+
+            '<button class="qty-btn" style="'+(qty>0?'':'padding:0 14px;font-size:13px;font-weight:700;width:auto')+'" onclick="changeQty('+phId+','+m.id+',\''+esc(m.name)+'\','+m.price+','+stock+',1,'+(m.requires_prescription?1:0)+')">'+
+              (qty>0?'+':'Add')+
+            '</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+}
+
+function changeQty(phId,medId,medName,price,maxQty,delta,requiresRx){
+  if(!cart[phId])cart[phId]={};
+  if(Object.keys(cart).length>1&&!cart[phId][medId]&&delta>0){
+    // Different pharmacy
+    var existingPh=Object.keys(cart).find(function(k){return k!=phId&&Object.keys(cart[k]).length>0;});
+    if(existingPh){
+      var existingName=allPhs.find(function(p){return p.id==existingPh;});
+      if(!confirm('Your cart has items from '+(existingName?existingName.name:'another pharmacy')+'. Clear cart and start fresh from '+curPhName+'?'))return;
+      cart={}; saveCart();
+    }
+  }
+  var cur=cart[phId]&&cart[phId][medId]?cart[phId][medId].qty:0;
+  var nw=cur+delta;
+  if(nw<=0){if(cart[phId])delete cart[phId][medId];}
+  else if(nw>maxQty){toast('Only '+maxQty+' units in stock','error');return;}
+  else{if(!cart[phId])cart[phId]={};cart[phId][medId]={name:medName,price:price,qty:nw,maxQty:maxQty,requiresRx:!!requiresRx};}
+  updateCartFab();
+  // Re-render stock panel
+  var r=document.getElementById('sp-body');
+  if(r&&curPhId==phId){
+    var items_data=[];
+    r.querySelectorAll('.med-row').forEach(function(row){
+      // just refresh the qty controls
+      var id=row.id.replace('mrow-','');
+      var qtyEl=row.querySelector('.qty-num');
+      var curQ=cart[phId]&&cart[phId][id]?cart[phId][id].qty:0;
+      if(qtyEl)qtyEl.textContent=curQ;
+    });
+    // Full re-render via API would be ideal but let's just update the button states
+    loadStock(phId,curPhName,document.getElementById('sp-hours').textContent);
+  }
+}
+
+function qtyBtnClick(btn){
+  changeQty(btn.dataset.ph,btn.dataset.med,btn.dataset.name,parseFloat(btn.dataset.price),parseInt(btn.dataset.max),parseInt(btn.dataset.delta),btn.dataset.rx==='1');
+}
+function cartQtyBtn(btn){
+  changeQty(btn.dataset.ph,btn.dataset.id,btn.dataset.name,parseFloat(btn.dataset.price),parseInt(btn.dataset.max),parseInt(btn.dataset.delta));
+}
+function removeFromCart(btn){
+  var phId=btn.dataset.ph, medId=btn.dataset.med;
+  if(cart[phId]&&cart[phId][medId]) delete cart[phId][medId];
+  saveCart();
+  updateCartFab();
+  renderCartPanel();
+}
+function updateCartFab(){
+  var total=0,count=0;
+  Object.values(cart).forEach(function(ph){Object.values(ph).forEach(function(i){total+=i.price*i.qty;count+=i.qty;});});
+  if(typeof updateCartBadge==='function') updateCartBadge(count);
+  var fab=document.getElementById('cart-fab');
+  if(count>0){
+    fab.style.display='flex';
+    document.getElementById('cart-fab-txt').textContent=count+' item'+(count>1?'s':'');
+    document.getElementById('cart-fab-total').textContent=fmtPrice(total);
+  } else {
+    fab.style.display='none';
+  }
+  // Update cart panel if open
+  if(document.getElementById('cart-panel').classList.contains('open')) renderCartPanel();
+}
+
+function openCart(){
+  renderCartPanel();
+  document.getElementById('cart-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+
+function renderCartPanel(){
+  var phCarts=Object.entries(cart).filter(function(e){return Object.keys(e[1]).length>0;});
+  var body=document.getElementById('cart-body');
+  var foot=document.getElementById('cart-foot');
+  if(!phCarts.length){
+    body.innerHTML=emptyHTML('Your cart is empty. Add medicines from a pharmacy.');
+    foot.style.display='none';
+    document.getElementById('cart-ph-name').textContent='Cart';
+    return;
+  }
+  var total=0;
+  var phId=phCarts[0][0];
+  var ph=allPhs.find(function(p){return String(p.id)===String(phId);});
+  document.getElementById('cart-ph-name').textContent=ph?ph.name:'Your Cart';
+  var items=Object.entries(phCarts[0][1]);
+  var html='';
+  items.forEach(function(e){
+    var id=e[0],it=e[1]; var sub=it.price*it.qty; total+=sub;
+    html+='<div class="cart-item" style="padding:12px 0;border-bottom:1px solid #e2e8f0">'+
+      '<div style="flex:1;min-width:0">'+
+        '<div style="font-weight:700;font-size:14px;color:#0b0f1a">'+esc(it.name)+'</div>'+
+        '<div style="font-size:12px;color:#64748b;margin-top:2px">'+fmtPrice(it.price)+' each</div>'+
+      '</div>'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">'+
+        '<button class="qty-btn" data-ph="'+phId+'" data-id="'+id+'" data-name="'+esc(it.name)+'" data-price="'+it.price+'" data-max="'+it.maxQty+'" data-delta="-1" onclick="cartQtyBtn(this)">−</button>'+
+        '<span style="font-weight:800;font-size:15px;min-width:22px;text-align:center;color:#0052cc">'+it.qty+'</span>'+
+        '<button class="qty-btn" data-ph="'+phId+'" data-id="'+id+'" data-name="'+esc(it.name)+'" data-price="'+it.price+'" data-max="'+it.maxQty+'" data-delta="1" onclick="cartQtyBtn(this)">+</button>'+
+        '<button class="qty-btn" data-ph="'+phId+'" data-id="'+id+'" onclick="removeFromCart(this)" style="background:#fde8e8;color:#c41e1e;border-color:#fca5a5;font-size:14px" title="Remove">×</button>'+
+        '<div style="font-weight:800;color:#0052cc;min-width:80px;text-align:right;font-size:13px">'+fmtPrice(sub)+'</div>'+
+      '</div>'+
+    '</div>';
+  });
+  body.innerHTML=html;
+  document.getElementById('cart-total-amt').textContent=fmtPrice(total);
+  foot.style.display='block';
+}
+
+function closeCart(){
+  document.getElementById('cart-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+function closeStock(){
+  document.getElementById('stock-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+function closeAll(){
+  closeCart(); closeStock();
+}
+
+async function openOrderModal(){
+  if(!APP.user){toast('Please sign in to place an order','error');location.href=window._BASE+'pages/login.html';return;}
+  var phCarts=Object.entries(cart).filter(function(e){return Object.keys(e[1]).length>0;});
+  if(!phCarts.length){toast('Cart is empty','error');return;}
+  var phId=phCarts[0][0];
+  var ph=allPhs.find(function(p){return p.id==phId;});
+  var items=Object.entries(phCarts[0][1]);
+  var total=0;
+  items.forEach(function(e){total+=e[1].price*e[1].qty;});
+
+  document.getElementById('order-summary').innerHTML=
+    '<div style="background:var(--brand-lt);border-radius:var(--r-sm);padding:13px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px">'+
+      '<i class="fas fa-hospital-alt" style="color:var(--brand);font-size:18px"></i>'+
+      '<div><div style="font-weight:800;font-size:15px">'+esc(ph?ph.name:'Pharmacy')+'</div>'+
+      '<div style="font-size:12px;color:var(--muted)">'+esc(ph?ph.city:'')+'</div></div>'+
+    '</div>'+
+    '<div style="background:var(--surface-2);border-radius:var(--r-sm);padding:14px;margin-bottom:16px;border:1px solid var(--border)">'+
+      items.map(function(e){var it=e[1];return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">'+
+        '<span style="font-weight:600">'+esc(it.name)+' <span style="color:var(--muted-lt);font-weight:400">× '+it.qty+'</span></span>'+
+        '<span style="font-weight:800;color:var(--brand)">'+fmtPrice(it.price*it.qty)+'</span></div>';}).join('')+
+      '<div style="display:flex;justify-content:space-between;padding:10px 0 0;font-weight:800;font-size:16px">'+
+        '<span>Total</span><span style="color:var(--brand)">'+fmtPrice(total)+'</span>'+
+      '</div>'+
+    '</div>';
+
+  // Check if any cart item requires Rx (from item flag OR from stock panel data)
+  var cartItems=Object.values(phCarts[0][1]);
+  var cartMedIds=Object.keys(phCarts[0][1]);
+  var hasRx=cartItems.some(function(item){return item.requiresRx===true;});
+  // Also check against loaded pharmacy stock data
+  if(!hasRx){
+    var phStock=allPhs.find(function(p){return String(p.id)===String(phId);});
+    // Check medicines panel for Rx requirement
+    cartMedIds.forEach(function(mid){
+      var btn=document.querySelector('.qty-btn[data-ph="'+phId+'"][data-id="'+mid+'"]');
+      if(btn){
+        var card=btn.closest('[data-rx]');
+        if(card&&card.dataset.rx==='1') hasRx=true;
+      }
+    });
+  }
+  var rxSec=document.getElementById('rx-section');
+  if(hasRx && APP.user){
+    await loadRxOptions();
+    rxSec.style.display='block';
+  } else {
+    rxSec.style.display='none';
+  }
+
+  payMethod='';
+  document.getElementById('pay-mtn').style.borderColor='#e2e8f0';
+  document.getElementById('pay-mtn').style.background='#fff';
+  document.getElementById('pay-card').style.borderColor='#e2e8f0';
+  document.getElementById('pay-card').style.background='#fff';
+  var mf=document.getElementById('momo-form-o');var cf=document.getElementById('card-form-o');
+  if(mf)mf.style.display='none'; if(cf)cf.style.display='none';
+  var mp=document.getElementById('momo-phone-o');if(mp)mp.value='';
+  closeCart();
+  openModal('order-modal');
+}
+
+function selPay(m){
+  payMethod=m;
+  ['pay-mtn','pay-airtel','pay-card'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el)return;
+    el.style.borderColor='#e2e8f0';
+    el.style.background='#fff';
+    el.style.transform='none';
+  });
+  var activeId=m==='mobile_money'?'pay-mtn':m==='airtel_money'?'pay-airtel':'pay-card';
+  var active=document.getElementById(activeId);
+  if(active){active.style.borderColor='#0052cc';active.style.background='#e8f0fe';active.style.transform='scale(1.02)';}
+  var mf=document.getElementById('momo-form-o');
+  var cf=document.getElementById('card-form-o');
+  var ml=document.getElementById('momo-form-label');
+  var isMobile=(m==='mobile_money'||m==='airtel_money');
+  if(mf)mf.style.display=isMobile?'block':'none';
+  if(cf)cf.style.display=m==='card'?'block':'none';
+  if(ml)ml.innerHTML=m==='airtel_money'?'📲 Your Airtel Money Number':'📱 Your MTN MoMo Number';
+  // Also update the placeholder text
+  var ph=document.getElementById('momo-phone-o');
+  if(ph)ph.placeholder=m==='airtel_money'?'073 000 000':'788 000 000';
+}
+
+
+function closeOrderOverlay(){var el=document.getElementById("order-confirm-overlay");if(el)el.remove();}
+function showOrderPlaced(oid,total){
+  var overlay=document.createElement('div');
+  overlay.id='order-confirm-overlay';
+  overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(10,15,30,.75);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto';
+  
+  var isMobilePayment=(payMethod==='mobile_money'||payMethod==='airtel_money');
+  var momoSelected=isMobilePayment;
+  var momoPhone=isMobilePayment&&document.getElementById('momo-phone-o')?document.getElementById('momo-phone-o').value.trim():'';
+  var payLabel=payMethod==='airtel_money'?'Airtel Money':'MTN Mobile Money';
+  
+  overlay.innerHTML=
+    '<div style="background:#fff;border-radius:20px;max-width:440px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.3);overflow:hidden">'+
+      // Success header
+      '<div style="background:linear-gradient(135deg,#0052cc,#1a6bff);padding:28px;text-align:center;color:#fff">'+
+        '<div style="font-size:48px;margin-bottom:10px">🎉</div>'+
+        '<div style="font-size:20px;font-weight:800;margin-bottom:4px">Order #'+oid+' Placed!</div>'+
+        '<div style="font-size:13px;opacity:.85">Your prescription is being reviewed by the pharmacist</div>'+
+      '</div>'+
+      // Payment section
+      '<div style="padding:24px">'+
+        '<div style="font-size:14px;font-weight:800;color:#0b0f1a;margin-bottom:14px">💳 Payment Method Selected</div>'+
+        (momoSelected?
+          '<div style="background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:16px;margin-bottom:16px">'+
+            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+
+              '<div style="font-size:28px">📱</div>'+
+              '<div>'+
+                '<div style="font-weight:800;color:#92400e">'+payLabel+'</div>'+
+                '<div style="font-size:12px;color:#92400e">+250 '+esc(momoPhone)+'</div>'+
+              '</div>'+
+            '</div>'+
+            '<div style="font-size:13px;color:#92400e;line-height:1.6">You will receive a payment request on <strong>+250 '+esc(momoPhone)+'</strong> once the pharmacist approves your order. Enter your PIN to confirm payment.</div>'+
+          '</div>':
+          '<div style="background:#e8f0fe;border:1.5px solid #93c5fd;border-radius:12px;padding:14px;margin-bottom:16px">'+
+            '<div style="display:flex;align-items:center;gap:10px">'+
+              '<div style="font-size:28px">💳</div>'+
+              '<div>'+
+                '<div style="font-weight:800;color:#1e40af">Bank Card</div>'+
+                '<div style="font-size:12px;color:#1e40af">Payment will be processed after pharmacist approval</div>'+
+              '</div>'+
+            '</div>'+
+          '</div>'
+        )+
+        // Order summary
+        '<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:18px">'+
+          '<div style="display:flex;justify-content:space-between;align-items:center">'+
+            '<span style="font-size:13px;color:#64748b">Order Total</span>'+
+            '<span style="font-size:22px;font-weight:900;color:#0052cc">'+fmtPrice(total)+'</span>'+
+          '</div>'+
+        '</div>'+
+        // Next steps
+        '<div style="font-size:12px;color:#64748b;margin-bottom:18px;line-height:1.8;background:#f8fafc;border-radius:8px;padding:12px">'+
+          '<div style="font-weight:700;color:#0b0f1a;margin-bottom:6px">What happens next:</div>'+
+          '<div>✅ Pharmacist reviews & approves your order</div>'+
+          '<div>📱 You receive payment request on your phone</div>'+
+          '<div>🚚 Order dispatched after payment confirmed</div>'+
+          '<div>📦 Delivered to your address</div>'+
+        '</div>'+
+        '<div style="display:flex;gap:10px">'+
+          '<a href="'+window._BASE+'pages/patient/orders.html" style="flex:1;padding:13px;background:#0052cc;color:#fff;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;text-align:center">📦 Track Order</a>'+
+          '<a href="'+window._BASE+'pages/patient/messages.html" style="flex:1;padding:13px;background:#e8f0fe;color:#0052cc;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;text-align:center">💬 Message Pharmacist</a>'+
+        '</div>'+
+        '<button onclick="closeOrderOverlay()" style="width:100%;margin-top:10px;padding:11px;background:#f1f5f9;border:none;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;color:#64748b">Close &amp; Continue Shopping</button>'+
+      '</div>'+
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+async function submitOrder(){
+  if(!APP.user){location.href=window._BASE+'pages/login.html';return;}
+  if(!payMethod){toast('Please select a payment method','error');return;}
+  // Validate payment details
+  if(payMethod==='mobile_money'||payMethod==='airtel_money'){
+    var ph=document.getElementById('momo-phone-o');
+    if(!ph||!ph.value.trim()||ph.value.trim().length<9){
+      toast('Please enter your MTN MoMo phone number (9 digits)','error');
+      if(ph)ph.focus();
+      return;
+    }
+  }
+  if(payMethod==='card'){
+    var cn=document.getElementById('card-num-o');
+    var ex=document.getElementById('card-exp-o');
+    var cv=document.getElementById('card-cvv-o');
+    if(!cn||cn.value.replace(/\s/g,'').length<16){toast('Please enter a valid 16-digit card number','error');return;}
+    if(!ex||!ex.value.match(/^\d{2}\/\d{2}$/)){toast('Please enter expiry date as MM/YY','error');return;}
+    if(!cv||cv.value.length<3){toast('Please enter your 3-digit CVV','error');return;}
+  }
+  var phCarts=Object.entries(cart).filter(function(e){return Object.keys(e[1]).length>0;});
+  if(!phCarts.length){toast('Cart is empty','error');return;}
+  var phId=phCarts[0][0];
+  var items=Object.entries(phCarts[0][1]).map(function(e){return{medicine_id:e[0],quantity:e[1].qty};});
+  // Client-side Rx check
+  var hasRxItem=Object.values(phCarts[0][1]).some(function(i){return i.requiresRx;});
+  if(hasRxItem&&!val('rx-select')){
+    // Highlight the prescription section
+    var rxSec=document.getElementById('rx-section');
+    if(rxSec){rxSec.style.border='2px solid #c41e1e';rxSec.style.borderRadius='10px';rxSec.style.padding='14px';rxSec.scrollIntoView({behavior:'smooth',block:'center'});}
+    toast('⚠️ Your cart has medicines that require a prescription. Please attach or upload one above.','error');
+    return;
+  }
+  var btn=document.getElementById('place-btn');
+  btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Placing order…';
+  var r=await api('place_order',{
+    pharmacy_id:phId,
+    items:JSON.stringify(items),
+    delivery_address:val('del-addr'),
+    prescription_id:val('rx-select')||''
+  });
+  btn.disabled=false; btn.innerHTML='<i class="fas fa-check-circle"></i> Place Order';
+  if(r.success){
+    var oid=r.order_id;
+    var total=r.total_amount||0;
+    cart={}; saveCart(); updateCartFab(); closeModal('order-modal');
+    toast('✅ Order #'+oid+' placed! Waiting for pharmacist approval…','success');
+    // Show inline approval-pending → payment info
+    showOrderPlaced(oid,total);
+  } else toast(r.message,'error');
+}
+
+function locateMe(){
+  if(!navigator.geolocation){toast('GPS not supported','error');return;}
+  toast('Getting your location…','info');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat=pos.coords.latitude,lng=pos.coords.longitude;
+    map.setView([lat,lng],14);
+    L.circleMarker([lat,lng],{radius:12,color:'#0052cc',fillColor:'#0052cc',fillOpacity:.35,weight:3}).addTo(map).bindPopup('📍 You are here').openPopup();
+    allPhs.forEach(function(p){p.distance=haversine(lat,lng,p.latitude,p.longitude);});
+    allPhs.sort(function(a,b){return a.distance-b.distance;});
+    applyFilters();
+    toast('Sorted by distance from you','success');
+  },function(){toast('Could not get your location','error');});
+}
+function haversine(a,b,c,d){var R=6371,dL=(c-a)*Math.PI/180,dN=(d-b)*Math.PI/180,x=Math.sin(dL/2)*Math.sin(dL/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dN/2)*Math.sin(dN/2);return Math.round(R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))*10)/10;}
+
+async function loadRxOptions(){
+  var rxR=await api('get_prescriptions');
+  var all=rxR.data||[];
+  var approved=all.filter(function(p){return p.status==='approved';});
+  var pending=all.filter(function(p){return p.status==='pending';});
+  var sel=document.getElementById('rx-select');
+  // Include both approved and pending - pharmacist will verify
+  var usable=approved.concat(pending);
+  sel.innerHTML='<option value="">— Select a prescription —</option>'+
+    approved.map(function(p){
+      return '<option value="'+p.id+'">✅ Approved: '+esc(p.original_filename||'Prescription #'+p.id)+'</option>';
+    }).join('')+
+    pending.map(function(p){
+      return '<option value="'+p.id+'">⏳ Pending: '+esc(p.original_filename||'Prescription #'+p.id)+' (pharmacist will verify)</option>';
+    }).join('');
+  var noneMsg=document.getElementById('rx-none-msg');
+  if(usable.length===0){
+    noneMsg.style.display='block';
+    noneMsg.textContent='No prescriptions yet. Upload one below to order Rx medicines.';
+  } else {
+    noneMsg.style.display='none';
+    // Auto-select newest
+    if(usable.length===1) sel.value=usable[0].id;
+    else sel.value=usable[usable.length-1].id; // select most recent
+  }
+}
+
+function onRxFilePicked(inp){
+  var f=inp.files[0]; if(!f)return;
+  document.getElementById('rx-drop-lbl').innerHTML='<i class="fas fa-check-circle" style="color:#0052cc"></i> '+esc(f.name);
+  document.getElementById('rx-upload-zone').style.borderColor='#0052cc';
+  document.getElementById('rx-upload-zone').style.background='#e6f0ff';
+  document.getElementById('rx-upload-form').style.display='block';
+  // Show image preview for non-PDF files
+  var preview=document.getElementById('rx-img-preview');
+  var img=document.getElementById('rx-preview-img');
+  if(f.type.indexOf('image')===0&&preview&&img){
+    var reader=new FileReader();
+    reader.onload=function(e){img.src=e.target.result;preview.style.display='block';};
+    reader.readAsDataURL(f);
+  } else if(preview) {
+    preview.style.display='none';
+  }
+}
+
+function handleRxDrop(e){
+  e.preventDefault();
+  var zone=document.getElementById('rx-upload-zone');
+  zone.style.borderColor='#cbd5e1'; zone.style.background='#f8fafc';
+  var f=e.dataTransfer.files[0]; if(!f)return;
+  var dt=new DataTransfer(); dt.items.add(f);
+  document.getElementById('rx-file-inp').files=dt.files;
+  onRxFilePicked({files:[f]});
+}
+
+async function uploadRxInline(){
+  var file=document.getElementById('rx-file-inp').files[0];
+  if(!file){toast('Please select a file','error');return;}
+  var btn=document.getElementById('rx-upload-btn');
+  btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Uploading…';
+  // Get current pharmacy ID from cart
+  var phCarts=Object.entries(cart).filter(function(e){return Object.keys(e[1]).length>0;});
+  var currentPhId=phCarts.length?phCarts[0][0]:'';
+  var fd=new FormData();
+  fd.append('action','upload_prescription');
+  fd.append('prescription',file);
+  fd.append('pharmacy_id',currentPhId);
+  fd.append('notes',document.getElementById('rx-upload-notes').value||'Uploaded during order');
+  var r=await fetch(window._API,{method:'POST',body:fd,credentials:'same-origin'});
+  var d=await r.json();
+  btn.disabled=false; btn.innerHTML='<i class="fas fa-upload"></i> Upload & Attach to Order';
+  if(!d.success){toast(d.message,'error');return;}
+  toast('✅ Prescription uploaded and attached to your order!','success');
+  // Reset upload UI
+  document.getElementById('rx-file-inp').value='';
+  document.getElementById('rx-drop-lbl').textContent='Click or drag prescription here';
+  document.getElementById('rx-upload-zone').style.borderColor='#cbd5e1';
+  document.getElementById('rx-upload-zone').style.background='#f8fafc';
+  document.getElementById('rx-upload-form').style.display='none';
+  document.getElementById('rx-upload-notes').value='';
+  // Reload options and auto-select the new one
+  await loadRxOptions();
+}
+</script>
+</body></html>

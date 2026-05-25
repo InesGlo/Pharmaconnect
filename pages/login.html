@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Sign In — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head>
+<body>
+<div class="auth-layout">
+  <div class="auth-left">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:52px;position:relative;z-index:1">
+      <div style="width:44px;height:44px;background:rgba(255,255,255,.18);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px">💊</div>
+      <div><div style="font-size:18px;font-weight:800">PharmaConnect</div><div style="font-size:12px;opacity:.7">Rwanda</div></div>
+    </div>
+    <div style="position:relative;z-index:1">
+      <h2 style="font-size:38px;font-weight:900;line-height:1.15;margin-bottom:16px;letter-spacing:-.5px">Welcome back<br>to safe medicine</h2>
+      <p style="font-size:15px;opacity:.82;line-height:1.75;max-width:340px">Order from 12 verified pharmacies across Kigali and Musanze. Real-time tracking, secure payments.</p>
+      <div style="margin-top:40px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;align-items:center;gap:12px;font-size:14px;opacity:.88">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center"><i class="fas fa-map-marked-alt"></i></div>
+          <span>12 pharmacies on GPS map</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:14px;opacity:.88">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center"><i class="fas fa-mobile-alt"></i></div>
+          <span>MTN Mobile Money payments</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:14px;opacity:.88">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center"><i class="fas fa-route"></i></div>
+          <span>Real-time order tracking</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:14px;opacity:.88">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center"><i class="fas fa-robot"></i></div>
+          <span>AI health assistant 24/7</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-box">
+      <a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#64748b;margin-bottom:28px;font-weight:600"><i class="fas fa-arrow-left"></i> Back to home</a>
+      <h1>Sign in to your account</h1>
+      <p class="auth-sub">Enter your email and password below</p>
+      <div class="alert alert-err" id="err"><i class="fas fa-exclamation-circle"></i><span id="err-msg"></span></div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <div class="input-wrap"><i class="fas fa-envelope"></i><input type="email" id="l-email" class="form-control" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doLogin()" oninput="hideErr()"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div style="position:relative">
+          <div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="l-pw" class="form-control" placeholder="••••••••" style="padding-right:44px" onkeydown="if(event.key==='Enter')doLogin()" oninput="hideErr()"></div>
+          <button onclick="togglePw()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#8896ab;font-size:14px" type="button"><i class="fas fa-eye" id="pw-eye"></i></button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full btn-lg" onclick="doLogin()" id="login-btn" style="margin-bottom:18px"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+      <p style="text-align:center;font-size:13px;color:#64748b">No account? <a href="register.html" style="color:#0052cc;font-weight:700">Create one free →</a></p>
+      <div class="test-box">
+        <h4>Quick test logins</h4>
+        <div class="test-row" onclick="fill('admin@pharmaconnect.rw','Admin@1234')">
+          <span>👑 <strong>Admin</strong></span><span style="font-size:11px;color:#8896ab;font-family:monospace">admin@pharmaconnect.rw</span>
+        </div>
+        <div class="test-row" onclick="fill('marie@pharmaconnect.rw','Admin@1234')">
+          <span>🏥 <strong>Pharmacist — Musanze</strong></span><span style="font-size:11px;color:#8896ab;font-family:monospace">marie@pharmaconnect.rw</span>
+        </div>
+        <div class="test-row" onclick="fill('grace@pharmaconnect.rw','Admin@1234')">
+          <span>🏥 <strong>Pharmacist — Kigali</strong></span><span style="font-size:11px;color:#8896ab;font-family:monospace">grace@pharmaconnect.rw</span>
+        </div>
+        <div style="font-size:11px;color:#8896ab;margin-top:8px;padding-top:8px;border-top:1px solid #e4e9f2">All passwords: <code style="background:#eef1f7;padding:1px 6px;border-radius:4px">Admin@1234</code></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="_toasts"></div>
+<script src="../js/shared.js?v=3.1"></script>
+<script>
+function onPageReady(){ if(APP.user) go(APP.user.role); }
+function fill(e,p){ document.getElementById('l-email').value=e; document.getElementById('l-pw').value=p; hideErr(); }
+function togglePw(){ var f=document.getElementById('l-pw'),i=document.getElementById('pw-eye'); f.type=f.type==='password'?'text':'password'; i.className=f.type==='password'?'fas fa-eye':'fas fa-eye-slash'; }
+function hideErr(){ document.getElementById('err').classList.remove('show'); }
+async function doLogin(){
+  var email=val('l-email'),pw=document.getElementById('l-pw').value;
+  if(!email||!pw){ showE('Enter your email and password.'); return; }
+  var btn=document.getElementById('login-btn'); btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Signing in…';
+  var r=await api('login',{email,password:pw});
+  if(r.success){ APP.user=r.user; toast('Welcome back, '+r.user.full_name.split(' ')[0]+'!','success'); setTimeout(function(){go(r.user.role);},600); }
+  else{ showE(r.message); btn.disabled=false; btn.innerHTML='<i class="fas fa-sign-in-alt"></i> Sign In'; }
+}
+function showE(m){ var e=document.getElementById('err'); document.getElementById('err-msg').textContent=m; e.classList.add('show'); }
+function go(role){ var b=window._BASE; location.href=b+(role==='admin'?'pages/admin/dashboard.html':role==='pharmacist'?'pages/pharmacist/dashboard.html':'pages/patient/dashboard.html'); }
+</script>
+</body></html>

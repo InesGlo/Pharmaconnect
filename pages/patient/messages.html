@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Messages — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.2">
+<link rel="stylesheet" href="../../css/style.css?v=3.2">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#1e2532;margin:0;overflow:hidden}
+.msg-wrap{max-width:1100px;margin:0 auto;padding:16px 20px 0;height:calc(100vh - 64px);display:flex;flex-direction:column}
+.msg-title{font-size:20px;font-weight:800;color:#0b0f1a;display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.msg-body{flex:1;display:grid;grid-template-columns:290px 1fr;min-height:0;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 20px rgba(0,0,0,.09)}
+.msb{border-right:1px solid #e2e8f0;display:flex;flex-direction:column;background:#f8fafc}
+.msb-head{padding:12px 14px;border-bottom:1px solid #e2e8f0;background:#fff;flex-shrink:0}
+.conv-list{flex:1;overflow-y:auto}
+.conv-item{display:flex;gap:10px;padding:12px 14px;cursor:pointer;border-bottom:1px solid #e2e8f0;align-items:center;transition:background .12s}
+.conv-item:hover,.conv-item.active{background:#e6f0ff}
+.conv-av{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0}
+.mmain{display:flex;flex-direction:column;background:#fff;min-height:0}
+.mmain-head{padding:12px 16px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chat-area{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f0f4f9}
+.mg{display:flex;flex-direction:column}
+.bubble{display:inline-block;max-width:72%;padding:10px 13px;border-radius:13px;font-size:13px;line-height:1.6;word-break:break-word}
+.bme{background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.bthem{background:#fff;color:#1e2532;align-self:flex-start;border-bottom-left-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.btime{font-size:10px;opacity:.55;margin-top:3px;display:block;text-align:right}
+.inp-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e2e8f0;flex-shrink:0;background:#fff;align-items:flex-end}
+.inp-row textarea{flex:1;border:1.5px solid #e2e8f0;border-radius:10px;padding:10px 13px;font-size:13px;font-family:inherit;resize:none;outline:none;height:44px;max-height:100px;transition:border-color .2s;line-height:1.5}
+.inp-row textarea:focus{border-color:#0052cc}
+.send-btn{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#0052cc,#1a6bff);border:none;cursor:pointer;color:#fff;font-size:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.send-btn:hover{filter:brightness(1.1)}
+.send-btn:disabled{opacity:.5;cursor:not-allowed}
+.empty-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f9fc;padding:40px;text-align:center}
+@media(max-width:700px){.msg-body{grid-template-columns:1fr}.msb{height:180px;max-height:180px}}
+</style>
+</head><body>
+<header class="site-header" id="site-header"></header>
+<div class="msg-wrap">
+  <div class="msg-title">
+    <span style="width:36px;height:36px;background:#e8f0fe;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#0052cc"><i class="fas fa-comments"></i></span>
+    Messages
+  </div>
+  <div class="msg-body">
+    <div class="msb">
+      <div class="msb-head">
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px">Your Orders</div>
+        <button id="refresh-btn" style="background:none;border:none;color:#0052cc;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;padding:0"><i class="fas fa-sync-alt"></i> Refresh</button>
+      </div>
+      <div class="conv-list" id="conv-list">
+        <div style="padding:20px;text-align:center;color:#8896ab;font-size:13px"><i class="fas fa-spinner fa-spin" style="display:block;margin-bottom:8px;font-size:20px"></i>Loading…</div>
+      </div>
+    </div>
+    <div class="mmain" id="mmain">
+      <div class="empty-main">
+        <div style="width:64px;height:64px;background:#e8f0fe;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:14px">💬</div>
+        <div style="font-weight:700;font-size:15px;color:#4a5568;margin-bottom:6px">Select a conversation</div>
+        <div style="font-size:13px;color:#8896ab">Select an order to chat with your pharmacist</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.2"></script>
+<script>
+var curOid=null,pollT=null,ROLE="patient";
+
+function onPageReady(){
+  if(!requireAuth(ROLE))return;
+  loadConvs();
+  // Event delegation for send button and enter key
+  document.getElementById('mmain').addEventListener('click',function(e){
+    if(e.target.closest('#send-btn-msg')){
+      e.preventDefault();
+      doSend();
+    }
+  });
+  document.getElementById('mmain').addEventListener('keydown',function(e){
+    if(e.target.id==='msg-inp'&&e.keyCode===13&&!e.shiftKey){
+      e.preventDefault();
+      doSend();
+    }
+  });
+  document.getElementById('refresh-btn').addEventListener('click',loadConvs);
+  // Conv list click - delegated so survives innerHTML replacement
+  document.getElementById('conv-list').addEventListener('click',function(e){
+    var item=e.target.closest('.conv-item');
+    if(item&&item.dataset.oid) openChat(item.dataset.oid,item.dataset.name);
+  });
+}
+
+async function loadConvs(){
+  var el=document.getElementById('conv-list');
+  el.innerHTML='<div style="padding:20px;text-align:center;color:#8896ab;font-size:13px"><i class="fas fa-spinner fa-spin" style="display:block;margin-bottom:8px;font-size:20px"></i>Loading…</div>';
+  try{
+    var r=await api('get_orders');
+    if(!r.success){el.innerHTML='<div style="padding:16px;text-align:center;color:#c41e1e;font-size:13px"><i class="fas fa-exclamation-circle" style="display:block;margin-bottom:6px;font-size:22px"></i>'+esc(r.message||'Error')+'<br><button onclick="loadConvs()" style="margin-top:8px;background:#0052cc;color:#fff;border:none;border-radius:6px;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:12px">Retry</button></div>';return;}
+    var orders=r.data||[];
+    if(!orders.length){
+      el.innerHTML='<div style="padding:20px;text-align:center;color:#8896ab;font-size:13px"><i class="fas fa-comment-slash" style="font-size:24px;display:block;margin-bottom:8px"></i>'+
+        (ROLE==='patient'?'No orders yet.<br><br><a href="../pharmacies.html" style="color:#0052cc;font-weight:700">Browse pharmacies →</a>':'No patient orders yet.')+
+      '</div>';return;
+    }
+
+    var sm={pending:'#fef3c7',approved:'#d1fae5',paid:'#dbeafe',dispatched:'#e0f2fe',delivered:'#d1fae5',rejected:'#fee2e2'};
+    el.innerHTML=orders.map(function(o){
+      var nm=ROLE==='patient'?esc(o.pharmacy_name):esc(o.patient_name);
+      var unread=parseInt(o.unread)||0;
+      var lastMsg=o.last_msg?esc(o.last_msg.substring(0,35))+(o.last_msg.length>35?'…':''):'No messages yet';
+      var lastTime=o.last_msg_time?fmtDate(o.last_msg_time):'';
+      return '<div class="conv-item" id="ci-'+o.id+'" data-oid="'+o.id+'" data-name="'+nm+'" style="'+(unread?'background:#eff6ff;':'')+'">'+
+        '<div style="position:relative">'+
+          '<div class="conv-av">'+nm.charAt(0)+'</div>'+
+          (unread?'<span style="position:absolute;top:-4px;right:-4px;background:#c41e1e;color:#fff;width:16px;height:16px;border-radius:50%;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center">'+(unread>9?'9+':unread)+'</span>':'')+
+        '</div>'+
+        '<div style="flex:1;min-width:0">'+
+          '<div style="display:flex;justify-content:space-between;align-items:baseline">'+
+            '<div style="font-weight:'+(unread?'800':'700')+';font-size:13px;color:#0b0f1a">'+nm+'</div>'+
+            '<div style="font-size:10px;color:#8896ab;flex-shrink:0;margin-left:6px">'+lastTime+'</div>'+
+          '</div>'+
+          '<div style="font-size:11px;color:'+(unread?'#0052cc':'#8896ab')+';margin-top:1px;font-weight:'+(unread?'600':'400')+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+lastMsg+'</div>'+
+          '<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:'+(sm[o.status]||'#f1f5f9')+'">'+fmtStatus(o.status)+'</span>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+    document.getElementById('conv-list').addEventListener('click',function(e){
+      var item=e.target.closest('.conv-item');
+      if(item)openChat(item.dataset.oid,item.dataset.name);
+    });
+  }catch(e){el.innerHTML='<div style="padding:16px;text-align:center;color:#c41e1e;font-size:13px">Error loading orders</div>';}
+}
+
+async function openChat(oid,name){
+  if(pollT)clearInterval(pollT);
+  curOid=oid;
+  document.querySelectorAll('.conv-item').forEach(function(c){c.classList.remove('active');});
+  var ci=document.getElementById('ci-'+oid);if(ci)ci.classList.add('active');
+  // Clear unread badge on this conversation
+  var ci2=document.getElementById('ci-'+oid);
+  if(ci2){ci2.style.borderLeft='';ci2.style.background='';ci2.classList.remove('unread');var badge=ci2.querySelector('span[style*="background:#c41e1e"]');if(badge)badge.remove();}
+  document.getElementById('mmain').innerHTML=
+    '<div class="mmain-head">'+
+      '<div class="conv-av" style="width:36px;height:36px;font-size:13px">'+name.charAt(0)+'</div>'+
+      '<div><div style="font-weight:800;font-size:14px">'+name+'</div>'+
+      '<div style="font-size:12px;color:#8896ab">Order #'+oid+'</div></div>'+
+      '<a href="orders.html" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:8px;background:#f1f5f9;color:#1e2532;font-size:12px;font-weight:700;border:1px solid #e2e8f0;text-decoration:none">'+
+        '<i class="fas fa-external-link-alt"></i> View Order</a>'+
+    '</div>'+
+    '<div class="chat-area" id="chat-area"><div style="text-align:center;padding:20px;color:#8896ab"><i class="fas fa-spinner fa-spin" style="font-size:20px;display:block;margin-bottom:8px"></i>Loading messages…</div></div>'+
+    '<div class="inp-row">'+
+      '<textarea id="msg-inp" placeholder="Type a message… (Enter to send, Shift+Enter for new line)"></textarea>'+
+      '<button id="send-btn-msg" class="send-btn" type="button" title="Send message">'+
+        '<i class="fas fa-paper-plane"></i>'+
+      '</button>'+
+    '</div>';
+  // Mark as read - clear the unread badge on this conversation
+  var ci2=document.getElementById('ci-'+oid);
+  if(ci2){ci2.style.background='';var ub=ci2.querySelector('span[style*="c41e1e"]');if(ub)ub.remove();}
+  // Mark all messages in this conversation as read
+  api('mark_messages_read',{order_id:curOid}).then(function(){
+    // Update badge in header
+    if(typeof checkUnreadMessages==='function') checkUnreadMessages();
+  });
+  await fetchMsgs();
+  pollT=setInterval(function(){fetchMsgs();},3000);
+  setTimeout(function(){var t=document.getElementById('msg-inp');if(t)t.focus();},100);
+}
+
+async function fetchMsgs(){
+  if(!curOid)return;
+  try{
+    var r=await api('get_messages',{order_id:curOid});
+    var area=document.getElementById('chat-area');if(!area)return;
+    if(!r.success){area.innerHTML='<div style="text-align:center;padding:20px;color:#c41e1e;font-size:13px">'+esc(r.message||'Error')+'</div>';return;}
+    var msgs=r.data||[];
+    var myId=APP.user?parseInt(APP.user.id):0;
+    if(!msgs.length){area.innerHTML='<div style="text-align:center;padding:30px;color:#8896ab;font-size:13px"><i class="fas fa-comment-dots" style="font-size:26px;display:block;margin-bottom:8px"></i>No messages yet — say hello! 👋</div>';return;}
+    var atBot=area.scrollHeight-area.scrollTop<=area.clientHeight+80;
+    area.innerHTML=msgs.map(function(m){
+      var mine=parseInt(m.sender_id)===myId;
+      return '<div class="mg" style="align-items:'+(mine?'flex-end':'flex-start')+'">'+
+        '<div style="font-size:10px;font-weight:700;color:#8896ab;margin-bottom:3px;'+(mine?'text-align:right':'')+'">'+(m.sender_name?esc(m.sender_name):'')+'</div>'+
+        '<div class="bubble '+(mine?'bme':'bthem')+'">'+esc(m.message)+'<span class="btime">'+fmtDate(m.created_at)+'</span></div>'+
+      '</div>';
+    }).join('');
+    if(atBot)area.scrollTop=area.scrollHeight;
+    // Mark as read silently
+    api('mark_messages_read',{order_id:curOid}).catch(function(){});
+  }catch(e){}
+}
+
+async function doSend(){
+  var inp=document.getElementById('msg-inp');
+  if(!inp||!curOid)return;
+  var msg=inp.value.trim();
+  if(!msg)return;
+  var btn=document.getElementById('send-btn-msg');
+  inp.value='';inp.style.height='auto';
+  if(btn){btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i>';}
+  try{
+    var r=await api('send_message',{order_id:curOid,message:msg});
+    if(!r.success){
+      var errMsg=r.message||'Message failed to send';
+      toast(errMsg,'error');
+      inp.value=msg; // Restore what they typed so they don't lose it
+    } else {
+      await fetchMsgs();
+      var area=document.getElementById('chat-area');
+      if(area)area.scrollTop=area.scrollHeight;
+    }
+  }catch(e){
+    toast('Network error — message not sent. Please check your connection.','error');
+    if(inp&&msg) inp.value=msg; // restore message
+  }
+  if(btn){btn.disabled=false;btn.innerHTML='<i class="fas fa-paper-plane"></i>';}
+  if(inp)inp.focus();
+}
+</script>
+</body></html>

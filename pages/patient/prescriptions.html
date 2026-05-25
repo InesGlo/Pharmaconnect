@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>My Prescriptions — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f0f4f8;color:#1e2532;margin:0}
+.rx-card{background:#fff;border-radius:14px;border:1px solid #e2e8f0;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.rx-body{padding:16px 18px}
+.rx-thumb{width:100%;max-width:100%;border-radius:12px;cursor:pointer;overflow:hidden;border:2px solid #e2e8f0;position:relative;display:flex;align-items:center;justify-content:center;background:#f8fafc;transition:border-color .2s;margin-bottom:10px}.rx-thumb:hover{border-color:#0052cc}
+.rx-thumb:hover .img-overlay{opacity:1!important}
+.rx-foot{padding:10px 18px 14px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #f1f5f9}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .15s;white-space:nowrap;text-decoration:none}
+.btn-primary{background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff}
+.btn-ghost{background:#f1f5f9;color:#1e2332;border:1px solid #e2e8f0}.btn-ghost:hover{background:#e2e8f0}
+.btn-danger{background:#c41e1e;color:#fff}.btn-sm{padding:6px 12px;font-size:12px}
+.upload-zone{border:2px dashed #cbd5e1;border-radius:12px;padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;background:#f8fafc;margin-bottom:14px}
+.upload-zone:hover{border-color:#0052cc;background:#e6f0ff}
+.form-ctrl{width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;color:#1e2332;background:#fff;outline:none;transition:border-color .2s;box-sizing:border-box}
+.form-ctrl:focus{border-color:#0052cc}
+.backdrop{position:fixed;inset:0;z-index:999;background:rgba(10,15,30,.55);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.22)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid #e2e8f0;font-weight:800;font-size:15px}
+.modal-close{width:30px;height:30px;border-radius:8px;background:none;border:none;font-size:18px;cursor:pointer;color:#64748b;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:#f1f5f9}
+.lightbox{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox img{max-width:90vw;max-height:90vh;border-radius:8px;object-fit:contain}
+</style>
+</head><body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;flex-wrap:wrap;gap:12px">
+    <div>
+      <h1 style="font-size:22px;font-weight:800;color:#0b0f1a;display:flex;align-items:center;gap:10px;margin:0">
+        <span style="width:38px;height:38px;background:#fde8e8;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#c41e1e"><i class="fas fa-file-medical"></i></span>
+        My Prescriptions
+      </h1>
+      <p style="font-size:13px;color:#64748b;margin-top:4px">Upload prescriptions here, then attach when ordering Rx medicines</p>
+    </div>
+    <button class="btn btn-primary" onclick="openUpload()"><i class="fas fa-upload"></i> Upload Prescription</button>
+  </div>
+
+  <!-- How it works -->
+  <div style="background:#e8f0fe;border:1px solid #93c5fd;border-radius:12px;padding:14px 18px;margin-bottom:20px;display:flex;gap:20px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:150px">
+      <div style="width:26px;height:26px;border-radius:50%;background:#0052cc;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0">1</div>
+      <div><div style="font-weight:700;font-size:13px">Upload here</div><div style="font-size:12px;color:#4a5568">Photo or PDF of your prescription</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:150px">
+      <div style="width:26px;height:26px;border-radius:50%;background:#0052cc;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0">2</div>
+      <div><div style="font-weight:700;font-size:13px">Pharmacist reviews</div><div style="font-size:12px;color:#4a5568">Approved or rejected with reason</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:150px">
+      <div style="width:26px;height:26px;border-radius:50%;background:#0052cc;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0">3</div>
+      <div><div style="font-weight:700;font-size:13px">Attach to order</div><div style="font-size:12px;color:#4a5568">Select when placing order at pharmacy</div></div>
+    </div>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<!-- Upload Modal -->
+<div class="backdrop" id="up-modal" style="display:none">
+  <div class="modal">
+    <div class="modal-head">
+      <span><i class="fas fa-upload" style="color:#0052cc"></i> Upload Prescription</span>
+      <button class="modal-close" onclick="cm('up-modal')">&times;</button>
+    </div>
+    <div style="padding:22px">
+      <div class="upload-zone" id="drop-zone" onclick="document.getElementById('rx-file').click()" ondragover="event.preventDefault();this.style.borderColor='#0052cc'" ondragleave="this.style.borderColor='#cbd5e1'" ondrop="handleDrop(event)">
+        <i class="fas fa-cloud-upload-alt" style="font-size:36px;color:#0052cc;display:block;margin-bottom:10px"></i>
+        <div style="font-weight:700;font-size:14px;color:#0b0f1a" id="drop-label">Click or drag your prescription here</div>
+        <div style="font-size:12px;color:#8896ab;margin-top:4px">JPG, PNG or PDF — max 5MB</div>
+      </div>
+      <input type="file" id="rx-file" accept=".jpg,.jpeg,.png,.pdf" style="display:none" onchange="onFile(this)">
+      <div style="margin-bottom:16px">
+        <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#0b0f1a">Notes (optional)</label>
+        <input type="text" id="rx-notes" class="form-ctrl" placeholder="e.g. Dr. Uwimana, CHUK Kigali, April 2026">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px" onclick="doUpload()" id="up-btn">
+        <i class="fas fa-upload"></i> Upload Prescription
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="this.style.display='none'">
+  <img id="lb-img" src="" alt="Prescription" style="max-width:90vw;max-height:90vh;border-radius:8px;object-fit:contain">
+  <div style="position:absolute;top:16px;right:20px;color:#fff;font-size:28px;cursor:pointer" onclick="document.getElementById('lightbox').style.display='none'">✕</div>
+</div>
+
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.1"></script>
+<script>
+function onPageReady(){ if(!requireAuth('patient'))return; load(); }
+function cm(id){ document.getElementById(id).style.display='none'; }
+
+function openUpload(){
+  document.getElementById('drop-label').textContent='Click or drag your prescription here';
+  document.getElementById('rx-notes').value='';
+  document.getElementById('rx-file').value='';
+  document.getElementById('drop-zone').style.borderColor='#cbd5e1';
+  document.getElementById('up-modal').style.display='flex';
+}
+
+function viewImg(url){
+  document.getElementById('lb-img').src=url;
+  document.getElementById('lightbox').style.display='flex';
+}
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape') document.getElementById('lightbox').style.display='none';
+});
+
+async function load(){
+  var el=document.getElementById('list');
+  el.innerHTML='<div style="text-align:center;padding:40px;color:#8896ab"><i class="fas fa-spinner fa-spin" style="font-size:28px;display:block;margin-bottom:10px"></i>Loading…</div>';
+  var r=await api('get_prescriptions');
+  var items=r.data||[];
+  if(!items.length){
+    el.innerHTML='<div style="text-align:center;padding:60px 20px;color:#8896ab">'+
+      '<i class="fas fa-file-medical" style="font-size:44px;display:block;margin-bottom:14px;color:#c8d2e0"></i>'+
+      '<div style="font-size:16px;font-weight:700;color:#4a5568;margin-bottom:6px">No prescriptions yet</div>'+
+      '<div style="font-size:13px;margin-bottom:16px">Upload your first prescription to start ordering Rx medicines</div>'+
+      '<button class="btn btn-primary" onclick="openUpload()"><i class="fas fa-upload"></i> Upload Now</button>'+
+    '</div>';
+    return;
+  }
+  
+  var html='';
+  for(var k=0;k<items.length;k++){
+    var p=items[k];
+    var isPDF=p.file_path&&p.file_path.toLowerCase().indexOf('.pdf')>-1;
+    var fileUrl=window._BASE+(p.file_path||'');
+    var sc={
+      approved:{cls:'color:#065f46;background:#d1fae5',icon:'✅',banner:'background:#e8f5ee;border-top:1px solid #86efac;color:#065f46',msg:'Approved — ready to attach when ordering'},
+      pending:{cls:'color:#92400e;background:#fef3c7',icon:'⏳',banner:'background:#fef9ee;border-top:1px solid #fcd34d;color:#92400e',msg:'Pending review — pharmacist will approve or reject soon'},
+      rejected:{cls:'color:#991b1b;background:#fee2e2',icon:'❌',banner:'background:#fdeaea;border-top:1px solid #fca5a5;color:#991b1b',msg:'Rejected'}
+    }[p.status]||{cls:'color:#92400e;background:#fef3c7',icon:'⏳',banner:'',msg:p.status};
+    
+    // Build thumb safely using data attribute
+    var thumbId='thumb-'+p.id;
+    var thumbHtml;
+    if(isPDF){
+      thumbHtml='<div class="rx-thumb" style="background:#fde8e8;flex-direction:column" onclick="window.open(\''+fileUrl.replace(/'/g,"\\'")+'\')">' +
+        '<i class="fas fa-file-pdf" style="font-size:20px;color:#c41e1e"></i>'+
+        '<div style="font-size:9px;color:#c41e1e;font-weight:700;margin-top:2px">PDF</div>'+
+      '</div>';
+    } else {
+      thumbHtml='<div class="rx-thumb" style="background:#e8f0fe" id="'+thumbId+'" data-url="'+fileUrl.replace(/"/g,'&quot;')+'">' +
+        '<img src="'+fileUrl.replace(/"/g,'&quot;')+'" alt="Rx" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'<i class=\\\"fas fa-file-image\\\" style=\\\"font-size:22px;color:#0052cc\\\"></i>\'">' +
+      '</div>';
+    }
+    
+    html+='<div class="rx-card">'+
+      '<div class="rx-body">'+
+        thumbHtml+
+        '<div style="flex:1;min-width:0">'+
+          '<div style="font-weight:800;font-size:14px;color:#0b0f1a;margin-bottom:3px">'+esc(p.original_filename||('Prescription #'+p.id))+'</div>'+
+          '<div style="font-size:12px;color:#8896ab;margin-bottom:4px"><i class="fas fa-calendar-alt"></i> '+fmtDate(p.created_at)+'</div>'+
+          (p.notes?'<div style="font-size:12px;color:#4a5568;margin-bottom:4px;font-style:italic">'+esc(p.notes)+'</div>':'')+
+          '<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;'+sc.cls+'">'+sc.icon+' '+p.status+'</span>'+
+          (p.pharmacist_notes?'<div style="font-size:12px;color:#4a5568;margin-top:5px"><i class="fas fa-comment" style="color:#8896ab"></i> Pharmacist: <em>'+esc(p.pharmacist_notes)+'</em></div>':'')+
+        '</div>'+
+        (!isPDF?'<button class="btn btn-ghost btn-sm" onclick="viewImg(this.dataset.url)" data-url="'+fileUrl.replace(/"/g,'&quot;')+'"><i class="fas fa-eye"></i> View</button>':'<a href="'+fileUrl.replace(/"/g,'&quot;')+'" target="_blank" class="btn btn-ghost btn-sm"><i class="fas fa-external-link-alt"></i> Open</a>')+
+      '</div>'+
+      '<div style="padding:10px 18px;'+sc.banner+'">'+sc.icon+' '+sc.msg+(p.status==='rejected'&&p.pharmacist_notes?' — "'+esc(p.pharmacist_notes)+'"':'')+'</div>'+
+      '<div class="rx-foot">'+
+        (p.status==='approved'?'<a href="../pharmacies.html" class="btn btn-primary btn-sm"><i class="fas fa-shopping-cart"></i> Go to Pharmacies to Order</a>':'')+
+        (p.status==='rejected'?'<button class="btn btn-ghost btn-sm" onclick="openUpload()"><i class="fas fa-redo"></i> Upload New</button>':'')+
+        (p.status!=='approved'?'<button class="btn btn-danger btn-sm" onclick="del('+p.id+')"><i class="fas fa-trash"></i> Delete</button>':'')+
+      '</div>'+
+    '</div>';
+  }
+  el.innerHTML=html;
+  
+  // Attach click handlers for image thumbs
+  document.querySelectorAll('.rx-thumb[id^="thumb-"]').forEach(function(el){
+    el.addEventListener('click',function(){ viewImg(this.dataset.url||this.querySelector('img').src); });
+  });
+}
+
+function onFile(inp){
+  var f=inp.files[0]; if(!f)return;
+  document.getElementById('drop-label').innerHTML='<i class="fas fa-check-circle" style="color:#0052cc"></i> '+esc(f.name);
+}
+
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('drop-zone').style.borderColor='#cbd5e1';
+  var f=e.dataTransfer.files[0]; if(!f)return;
+  var dt=new DataTransfer(); dt.items.add(f);
+  document.getElementById('rx-file').files=dt.files;
+  onFile({files:[f]});
+}
+
+async function doUpload(){
+  var file=document.getElementById('rx-file').files[0];
+  if(!file){toast('Please select a file first','error');return;}
+  var btn=document.getElementById('up-btn');
+  btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Uploading…';
+  var fd=new FormData();
+  fd.append('action','upload_prescription');
+  fd.append('prescription',file);
+  fd.append('notes',document.getElementById('rx-notes').value||'');
+  try{
+    var r=await fetch(window._API,{method:'POST',body:fd,credentials:'same-origin'});
+    var d=await r.json();
+    if(d.success){
+      toast('Prescription uploaded! A pharmacist will review it soon.','success');
+      cm('up-modal'); load();
+    } else toast(d.message,'error');
+  }catch(e){ toast('Upload failed: '+e.message,'error'); }
+  btn.disabled=false; btn.innerHTML='<i class="fas fa-upload"></i> Upload Prescription';
+}
+
+async function del(id){
+  if(!confirm('Delete this prescription?'))return;
+  var r=await api('delete_prescription',{prescription_id:id});
+  if(r.success){toast('Deleted.','success');load();}else toast(r.message,'error');
+}
+</script>
+</body></html>

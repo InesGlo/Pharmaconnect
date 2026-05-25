@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Prescriptions — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.2">
+<link rel="stylesheet" href="../../css/style.css?v=3.2">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#1e2532;margin:0}
+.rx-card{background:#fff;border-radius:14px;border:1px solid #e2e8f0;margin-bottom:14px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:box-shadow .2s}
+.rx-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.09)}
+.rx-head{display:flex;gap:14px;padding:16px 18px;align-items:flex-start}
+.rx-thumb{width:88px;height:88px;border-radius:12px;overflow:hidden;flex-shrink:0;background:#f1f5f9;border:2px solid #e2e8f0;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;transition:border-color .2s}
+.rx-thumb:hover{border-color:#0052cc}
+.rx-thumb img{width:100%;height:100%;object-fit:cover}
+.rx-thumb .ov{position:absolute;inset:0;background:rgba(0,82,204,.65);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;border-radius:10px;color:#fff;font-size:22px}
+.rx-thumb:hover .ov{opacity:1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .15s;white-space:nowrap;text-decoration:none}
+.btn-success{background:#0a7c42;color:#fff}.btn-success:hover{background:#065f35}
+.btn-danger{background:#c41e1e;color:#fff}.btn-danger:hover{background:#991515}
+.btn-primary{background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff}
+.btn-ghost{background:#f1f5f9;color:#1e2332;border:1px solid #e2e8f0}.btn-ghost:hover{background:#e2e8f0}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+.select{padding:9px 13px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:inherit;background:#fff;outline:none;cursor:pointer;color:#1e2332}
+.form-ctrl{width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;color:#1e2332;background:#fff;outline:none;transition:border-color .2s;box-sizing:border-box}
+.form-ctrl:focus{border-color:#0052cc}
+.lightbox{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;cursor:zoom-out;flex-direction:column;gap:16px;padding:20px}
+.lightbox.show{display:flex}
+.lightbox img{max-width:92vw;max-height:85vh;border-radius:8px;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+.backdrop{position:fixed;inset:0;z-index:999;background:rgba(10,15,30,.55);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.22)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid #e2e8f0;font-weight:800;font-size:15px}
+.modal-close{width:30px;height:30px;border-radius:8px;background:none;border:none;font-size:18px;cursor:pointer;color:#64748b;display:flex;align-items:center;justify-content:center}
+</style>
+</head><body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;flex-wrap:wrap;gap:12px">
+    <div>
+      <h1 style="font-size:22px;font-weight:800;color:#0b0f1a;display:flex;align-items:center;gap:10px;margin:0">
+        <span style="width:38px;height:38px;background:#fde8e8;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#c41e1e"><i class="fas fa-file-medical"></i></span>
+        Patient Prescriptions
+      </h1>
+      <p style="font-size:13px;color:#64748b;margin-top:4px">You must <strong>view</strong> each prescription image before you can approve or reject it</p>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="load()"><i class="fas fa-sync-alt"></i> Refresh</button>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <select class="select" id="sf" onchange="load()">
+      <option value="">All Prescriptions</option>
+      <option value="pending">⏳ Pending Review</option>
+      <option value="approved">✅ Approved</option>
+      <option value="rejected">❌ Rejected</option>
+    </select>
+  </div>
+  <div id="list"></div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLb()">
+  <div style="position:absolute;top:16px;right:20px;color:#fff;font-size:28px;cursor:pointer;z-index:2" onclick="closeLb()">✕</div>
+  <img id="lb-img" src="" alt="Prescription" onclick="event.stopPropagation()">
+  <div style="color:rgba(255,255,255,.7);font-size:13px">Click anywhere outside to close</div>
+</div>
+
+<!-- Reject Modal -->
+<div class="backdrop" id="rej-modal" style="display:none">
+  <div class="modal">
+    <div class="modal-head">
+      <span style="color:#c41e1e"><i class="fas fa-times-circle"></i> Reject Prescription</span>
+      <button class="modal-close" onclick="closeModal('rej-modal')">&times;</button>
+    </div>
+    <div style="padding:22px">
+      <input type="hidden" id="rej-id">
+      <p style="font-size:14px;color:#4a5568;margin-bottom:12px">Give the patient a clear reason so they can provide a valid prescription:</p>
+      <textarea id="rej-reason" class="form-ctrl" rows="3" placeholder="e.g. Prescription is expired, signature missing, illegible, issued by unregistered doctor…"></textarea>
+      <button class="btn btn-danger" style="width:100%;justify-content:center;margin-top:14px" onclick="submitRej()">
+        <i class="fas fa-times"></i> Confirm Rejection
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.2"></script>
+<script>
+// Track which prescription IDs have been viewed this session
+var VIEWED = new Set();
+
+function onPageReady(){
+  if(!requireAuth('pharmacist'))return;
+  load();
+}
+
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+function closeLb(){ document.getElementById('lightbox').classList.remove('show'); }
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeLb(); });
+
+// Called when pharmacist views an image
+function markViewed(pid){
+  pid = String(pid);
+  VIEWED.add(pid);
+  // Immediately enable the action buttons for this prescription
+  var ab = document.getElementById('ab-'+pid);
+  var rb = document.getElementById('rb-'+pid);
+  var notice = document.getElementById('notice-'+pid);
+  var foot = document.getElementById('foot-'+pid);
+  if(ab){ ab.classList.remove('btn-disabled'); ab.removeAttribute('disabled'); }
+  if(rb){ rb.classList.remove('btn-disabled'); rb.removeAttribute('disabled'); }
+  if(notice){ notice.innerHTML='<i class="fas fa-check-circle" style="color:#0a7c42"></i> ✅ Prescription viewed — you can now approve or reject'; notice.style.color='#065f46'; }
+  if(foot){ foot.style.background='#e8f5ee'; foot.style.borderTopColor='#86efac'; }
+}
+
+// Open image in lightbox
+function openImg(url, pid){
+  var lb = document.getElementById('lightbox');
+  var img = document.getElementById('lb-img');
+  img.src = url;
+  lb.classList.add('show');
+  markViewed(pid);
+}
+
+// Open PDF
+function openPdf(url, pid){
+  window.open(url, '_blank');
+  markViewed(pid);
+}
+
+async function load(){
+  var el = document.getElementById('list');
+  el.innerHTML = '<div style="text-align:center;padding:40px;color:#8896ab"><i class="fas fa-spinner fa-spin" style="font-size:28px;display:block;margin-bottom:10px"></i>Loading prescriptions…</div>';
+  var r = await api('get_ph_prescriptions');
+  var all = r.data||[];
+  var sf = val('sf');
+  var items = sf ? all.filter(function(p){return p.status===sf;}) : all;
+
+  if(!items.length){
+    el.innerHTML = '<div style="text-align:center;padding:60px 20px;color:#8896ab">'+
+      '<i class="fas fa-file-medical" style="font-size:44px;display:block;margin-bottom:14px;color:#c8d2e0"></i>'+
+      '<div style="font-size:16px;font-weight:700;color:#4a5568">No prescriptions'+(sf?' with status "'+sf+'"':'')+' yet</div>'+
+    '</div>';
+    return;
+  }
+
+  var html = '';
+  items.forEach(function(p){
+    var pid = String(p.id);
+    var isPDF = p.file_path && p.file_path.toLowerCase().indexOf('.pdf') > -1;
+    var fileUrl = window._BASE + (p.file_path||'');
+    var alreadyViewed = VIEWED.has(pid);
+    var isPending = p.status === 'pending';
+
+    // Status config
+    var sc = {
+      pending: {bg:'#fef9ee',border:'#fcd34d',color:'#92400e',icon:'⏳',label:'Pending Review'},
+      approved: {bg:'#e8f5ee',border:'#86efac',color:'#065f46',icon:'✅',label:'Approved'},
+      rejected: {bg:'#fdeaea',border:'#fca5a5',color:'#991b1b',icon:'❌',label:'Rejected'}
+    }[p.status] || {bg:'#f1f5f9',border:'#e2e8f0',color:'#475569',icon:'⏳',label:p.status};
+
+    html += '<div class="rx-card">';
+
+    // Head: thumbnail + info
+    html += '<div class="rx-head">';
+
+    // Thumbnail
+    if(isPDF){
+      html += '<div class="rx-thumb" onclick="openPdf(\''+fileUrl.replace(/'/g,"\\'")+'\',' +pid+')" title="Click to open PDF and view prescription">'+
+        '<i class="fas fa-file-pdf" style="font-size:28px;color:#c41e1e"></i>'+
+        '<div class="ov"><i class="fas fa-external-link-alt"></i></div>'+
+      '</div>';
+    } else {
+      html += '<div class="rx-thumb" onclick="openImg(\''+fileUrl.replace(/'/g,"\\'")+'\',' +pid+')" title="Click to view full prescription image">'+
+        '<img src="'+fileUrl+'" alt="Prescription" onerror="this.parentElement.innerHTML=\'<i class=\\\"fas fa-file-image\\\" style=\\\"font-size:28px;color:#0052cc\\\"></i>\'" loading="lazy">'+
+        '<div class="ov"><i class="fas fa-search-plus"></i></div>'+
+      '</div>';
+    }
+
+    // Info
+    html += '<div style="flex:1;min-width:0">';
+    html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">'+
+      '<span style="font-weight:800;font-size:15px;color:#0b0f1a">'+esc(p.patient_name)+'</span>'+
+      '<span class="badge '+(p.status==='approved'?'badge-approved':p.status==='rejected'?'badge-rejected':'badge-pending')+'">'+sc.icon+' '+p.status+'</span>'+
+    '</div>';
+    html += '<div style="font-size:12px;color:#8896ab;margin-bottom:3px"><i class="fas fa-phone"></i> '+esc(p.patient_phone||'N/A')+'</div>';
+    html += '<div style="font-size:12px;color:#8896ab;margin-bottom:3px"><i class="fas fa-calendar-alt"></i> '+fmtDate(p.created_at)+'</div>';
+    html += '<div style="font-size:12px;color:#4a5568;margin-bottom:3px"><i class="fas fa-file"></i> '+esc(p.original_filename||'prescription_'+pid)+'</div>';
+    if(p.notes) html += '<div style="font-size:12px;color:#4a5568;font-style:italic"><i class="fas fa-sticky-note" style="color:#8896ab"></i> '+esc(p.notes)+'</div>';
+    if(p.pharmacist_notes) html += '<div style="font-size:12px;color:#065f46;background:#e8f5ee;border-radius:6px;padding:4px 10px;margin-top:4px"><i class="fas fa-comment"></i> Your note: '+esc(p.pharmacist_notes)+'</div>';
+    html += '</div>';
+    html += '</div>'; // end rx-head
+
+    // View button row
+    html += '<div style="padding:0 18px 12px;display:flex;gap:8px;align-items:center">';
+    if(isPDF){
+      html += '<button class="btn btn-primary btn-sm" onclick="openPdf(\''+fileUrl.replace(/'/g,"\\'")+'\',' +pid+')"><i class="fas fa-external-link-alt"></i> Open PDF to View</button>';
+    } else {
+      html += '<button class="btn btn-primary btn-sm" onclick="openImg(\''+fileUrl.replace(/'/g,"\\'")+'\',' +pid+')"><i class="fas fa-eye"></i> 👁️ View Full Image</button>';
+    }
+    if(!isPending){
+      html += '<a href="../patient/prescriptions.html" class="btn btn-ghost btn-sm" style="font-size:11px">Patient view</a>';
+    }
+    html += '</div>';
+
+    // Action footer (pending only)
+    if(isPending){
+      var footBg = alreadyViewed ? '#e8f5ee' : '#fef9ee';
+      var footBd = alreadyViewed ? '#86efac' : '#fcd34d';
+      var noticeText = alreadyViewed
+        ? '<i class="fas fa-check-circle" style="color:#0a7c42"></i> ✅ Prescription viewed — approve or reject below'
+        : '<i class="fas fa-eye" style="color:#92400e"></i> View the prescription image above first, then approve or reject';
+      var noticeColor = alreadyViewed ? '#065f46' : '#92400e';
+
+      html += '<div class="rx-foot" id="foot-'+pid+'" style="padding:10px 18px;border-top:1.5px solid '+footBd+';background:'+footBg+';display:flex;align-items:center;gap:10px;flex-wrap:wrap">';
+      html += '<div id="notice-'+pid+'" style="flex:1;font-size:13px;font-weight:600;color:'+noticeColor+'">'+noticeText+'</div>';
+      
+      // Approve button
+      var appClass = 'btn btn-success btn-sm' + (alreadyViewed ? '' : ' btn-disabled');
+      html += '<button class="'+appClass+'" id="ab-'+pid+'" onclick="doApprove('+pid+')">'+(alreadyViewed?'':'') +'<i class="fas fa-check"></i> Approve</button>';
+      
+      // Reject button
+      var rejClass = 'btn btn-danger btn-sm' + (alreadyViewed ? '' : ' btn-disabled');
+      html += '<button class="'+rejClass+'" id="rb-'+pid+'" onclick="doReject('+pid+')"><i class="fas fa-times"></i> Reject</button>';
+      
+      html += '</div>';
+    } else {
+      html += '<div style="padding:10px 18px;border-top:1px solid '+sc.border+';background:'+sc.bg+';font-size:13px;font-weight:700;color:'+sc.color+'">'+
+        sc.icon+' '+sc.label+(p.status==='rejected'&&p.pharmacist_notes?' — "'+esc(p.pharmacist_notes)+'"':'')+
+      '</div>';
+    }
+
+    html += '</div>'; // end rx-card
+  });
+
+  el.innerHTML = html;
+}
+
+function doApprove(pid){
+  if(!VIEWED.has(String(pid))){
+    toast('Please view the prescription image first before approving','error');
+    return;
+  }
+  approve(pid);
+}
+
+function doReject(pid){
+  if(!VIEWED.has(String(pid))){
+    toast('Please view the prescription image first before rejecting','error');
+    return;
+  }
+  document.getElementById('rej-id').value = pid;
+  document.getElementById('rej-reason').value = '';
+  document.getElementById('rej-modal').style.display = 'flex';
+}
+
+async function approve(id){
+  var r = await api('review_prescription',{prescription_id:id,status:'approved',notes:'Verified and approved by pharmacist.'});
+  if(r.success){ toast('✅ Prescription approved — patient can now order','success'); load(); }
+  else toast(r.message,'error');
+}
+
+async function submitRej(){
+  var id = document.getElementById('rej-id').value;
+  var reason = document.getElementById('rej-reason').value.trim();
+  if(!reason){ toast('Please give a reason for rejection','error'); return; }
+  var r = await api('review_prescription',{prescription_id:id,status:'rejected',notes:reason});
+  if(r.success){ toast('Prescription rejected — patient notified','success'); closeModal('rej-modal'); load(); }
+  else toast(r.message,'error');
+}
+</script>
+</body></html>

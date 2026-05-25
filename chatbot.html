@@ -1,0 +1,245 @@
+<style>
+.cwrap{position:fixed;bottom:24px;right:24px;z-index:9000;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif}
+.ctoggle{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#0040aa,#1a6bff);border:none;cursor:pointer;box-shadow:0 6px 24px rgba(0,82,204,.5);display:flex;align-items:center;justify-content:center;font-size:26px;transition:all .25s}
+.ctoggle:hover{transform:scale(1.08);box-shadow:0 8px 32px rgba(0,82,204,.65)}
+.cwin{position:absolute;bottom:70px;right:0;width:370px;height:560px;background:#fff;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.2);display:none;flex-direction:column;overflow:hidden;border:1px solid rgba(0,82,204,.12)}
+.cwin.open{display:flex;animation:winIn .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes winIn{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
+/* Header with gradient */
+.chead{padding:16px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0;background:linear-gradient(135deg,#0038a8 0%,#1a6bff 100%);position:relative;overflow:hidden}
+.chead::before{content:'';position:absolute;top:-20px;right:-20px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none}
+.chead-av{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.chead-info{flex:1}
+.chead .nm{font-weight:800;font-size:14px;color:#fff;letter-spacing:-.2px}
+.chead .st{font-size:11px;color:rgba(255,255,255,.78);display:flex;align-items:center;gap:5px;margin-top:2px}
+.online-dot{width:6px;height:6px;background:#4ade80;border-radius:50%;display:inline-block;animation:pulse2 2s infinite}
+@keyframes pulse2{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.3)}}
+.cclose{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.15);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .15s;flex-shrink:0}
+.cclose:hover{background:rgba(255,255,255,.28)}
+/* Messages area */
+.cmsgs{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:12px;background:#f5f7fb}
+.cmsgs::-webkit-scrollbar{width:4px}
+.cmsgs::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:4px}
+.cb{max-width:84%;line-height:1.65;word-break:break-word;font-size:13px;animation:msgIn .2s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.cb.bot{background:#fff;color:#1c2333;align-self:flex-start;padding:10px 14px;border-radius:16px;border-bottom-left-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.cb.user{background:linear-gradient(135deg,#0052cc,#1a6bff);color:#fff;align-self:flex-end;padding:10px 14px;border-radius:16px;border-bottom-right-radius:4px;box-shadow:0 2px 10px rgba(0,82,204,.25)}
+.cb.typing{background:#fff;align-self:flex-start;padding:12px 16px;border-radius:16px;border-bottom-left-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.08);display:flex;gap:5px;align-items:center}
+.td{width:7px;height:7px;background:#94a3b8;border-radius:50%;animation:tb 1.2s ease-in-out infinite}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+@keyframes tb{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-6px);opacity:1}}
+/* Suggestions */
+.csugg{padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #e8edf3;background:#fff;flex-shrink:0}
+.sq{background:#e8f0fe;color:#0052cc;border:none;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.sq:hover{background:#0052cc;color:#fff;transform:translateY(-1px)}
+/* Input */
+.cinp-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e8edf3;background:#fff;flex-shrink:0;align-items:flex-end}
+.cinp{flex:1;border:1.5px solid #e2e8f0;border-radius:14px;padding:9px 14px;font-size:13px;font-family:inherit;outline:none;resize:none;line-height:1.5;max-height:80px;transition:border-color .2s;background:#f8fafc}
+.cinp:focus{border-color:#0052cc;background:#fff}
+.csend{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#0052cc,#1a6bff);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;flex-shrink:0;transition:all .15s;align-self:flex-end}
+.csend:hover{filter:brightness(1.1);transform:scale(1.05)}
+.csend:disabled{opacity:.4;cursor:not-allowed;transform:none}
+@media(max-width:420px){.cwin{width:calc(100vw - 24px);right:-12px;border-radius:18px}}
+</style>
+
+<div class="cwrap" id="cwrap">
+  <button class="ctoggle" onclick="toggleChat()" id="ctoggle-btn" title="AI Health Assistant">💊</button>
+  <div class="cwin" id="cwin">
+    <div class="chead">
+      <div class="chead-av">🤖</div>
+      <div class="chead-info">
+        <div class="nm">Pharma AI Assistant</div>
+        <div class="st"><span class="online-dot"></span> Online — Ready to help</div>
+      </div>
+      <button class="cclose" onclick="toggleChat()">✕</button>
+    </div>
+    <div class="cmsgs" id="cmsgs"></div>
+    <div class="csugg" id="csugg">
+      <button class="sq" onclick="qm('What medicines do you have?')">💊 Medicines</button>
+      <button class="sq" onclick="qm('Where are your pharmacies?')">🗺️ Pharmacies</button>
+      <button class="sq" onclick="qm('How do I place an order?')">📦 How to order</button>
+      <button class="sq" onclick="qm('Do I need a prescription?')">📋 Rx info</button>
+      <button class="sq" onclick="qm('How do I pay?')">💳 Payment</button>
+    </div>
+    <div class="cinp-row">
+      <textarea class="cinp" id="cinp" rows="1" placeholder="Ask anything about medicines, health, orders…"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"
+        oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,72)+'px'"></textarea>
+      <button class="csend" id="csend" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+var MS=[],isOpen=false,isTyping=false,tel=null;
+
+var SYSTEM=`You are the PharmaConnect Rwanda AI health assistant. You are friendly, warm and knowledgeable. Always respond in the same language the user uses (English, French, or Kinyarwanda).
+
+## ABOUT PHARMACONNECT RWANDA
+A medicine ordering platform serving Rwanda with 12 verified pharmacies in Kigali (7) and Musanze (5).
+
+## HOW ORDERING WORKS (explain this clearly when asked)
+1. Register with email and verify with a 6-digit OTP code
+2. Go to "Pharmacies" page — see all pharmacies on a GPS map
+3. Click a pharmacy to see its stock and prices
+4. Add medicines to cart — for Rx medicines, upload your prescription right there
+5. Fill delivery address, choose payment method (MTN MoMo or bank card)
+6. Submit order → pharmacist reviews → approves or rejects with reason
+7. If APPROVED → you pay via MTN MoMo (USSD push to your number) or bank card
+8. Pharmacist dispatches → you track delivery → order marked Delivered
+9. You can message the pharmacist at any step about your order
+
+## PRESCRIPTIONS
+- Some medicines are "Rx" (prescription required): Artemether-Lumefantrine (malaria), Metformin (diabetes), Salbutamol (asthma), Ciprofloxacin, Doxycycline, and others
+- OTC medicines (no prescription): Paracetamol, Ibuprofen, ORS sachets, Vitamins, Cetirizine
+- Upload prescription: when ordering, click the upload zone in the order form, take a photo of your prescription and upload it directly
+- The pharmacist views and approves/rejects your prescription with a reason
+- Only approved prescriptions can be used for Rx orders
+
+## OUR 12 PHARMACIES
+Kigali (7): Kigali City Pharmacy (Nyarugenge), Kimironko Health, Remera MediPlus, Kicukiro Pharmacy, Gisozi Health Centre, Nyamirambo Pharmacy, Downtown Pharmacy
+Musanze (5): Musanze Central Pharmacy, Rubavu Road Pharmacy, Kinigi Pharmacy, Cyuve Health Centre, Nyange Pharmacy
+
+## MEDICINES IN STOCK
+Painkillers: Paracetamol 500mg, Ibuprofen 400mg, Aspirin 100mg
+Antibiotics (Rx): Amoxicillin 500mg, Ciprofloxacin 500mg, Cotrimoxazole, Doxycycline 100mg
+Malaria (Rx): Artemether-Lumefantrine (Coartem)
+Diabetes (Rx): Metformin 500mg/1000mg
+Asthma (Rx): Salbutamol inhaler
+Stomach: Omeprazole 20mg, Metronidazole, ORS sachets
+Fungal: Fluconazole 150mg
+Vitamins: Vitamin C, Zinc, Iron supplements
+Antihistamines: Cetirizine 10mg, Loratadine 10mg
+
+## PAYMENT
+- MTN Mobile Money: enter your MTN/Airtel number, receive USSD push, enter PIN
+- Bank Card: enter Visa/Mastercard details securely
+- Payment only happens AFTER pharmacist approval — you never pay for unapproved orders
+
+## MESSAGES
+- Patients and pharmacists can message each other about any active order
+- Go to the Messages section, select your order, type and press Enter or click Send
+
+## TEST LOGINS (for demo/testing)
+- Admin: admin@pharmaconnect.rw / Admin@1234
+- Pharmacist Musanze: marie@pharmaconnect.rw / Admin@1234
+- Pharmacist Kigali: grace@pharmaconnect.rw / Admin@1234
+
+## IMPORTANT RULES
+- NEVER diagnose medical conditions — always recommend seeing a doctor or pharmacist
+- You CAN explain what medicines are commonly used for (general public info)
+- For dosage questions, always say "follow your doctor's prescription" or "ask the pharmacist"
+- If someone seems to be in a medical emergency, tell them to call 912 (Rwanda emergency)
+- Keep answers concise — 3-5 sentences for simple questions, step-by-step for how-to questions
+- Be warm and helpful — this is a health service, treat people with care`;
+
+function toggleChat(){
+  isOpen=!isOpen;
+  var w=document.getElementById("cwin");
+  var btn=document.getElementById("ctoggle-btn");
+  if(isOpen){
+    w.classList.add("open");
+    btn.innerHTML="✕";
+    btn.style.background="rgba(0,82,204,.9)";
+    btn.style.animation="none";
+    if(!MS.length){
+      addBot("👋 Muraho! I'm Pharma AI, your PharmaConnect assistant.\n\nI can help you:\n💊 Find medicines and nearby pharmacies\n🛒 Place an order step by step\n💳 Understand payment options (MTN MoMo, Airtel, Card)\n📋 Upload and manage prescriptions\n🏥 Answer health questions\n\nWhat can I help you with today?");
+    }
+    setTimeout(function(){document.getElementById("cinp").focus();},200);
+  } else {
+    w.classList.remove("open");
+    btn.innerHTML="💊";
+    btn.style.background="";
+    btn.style.animation="";
+  }
+}
+
+function qm(t){document.getElementById("cinp").value=t;sendMsg();}
+
+async function sendMsg(){
+  var inp=document.getElementById("cinp");
+  var t=inp.value.trim();
+  if(!t||isTyping)return;
+  inp.value="";inp.style.height="auto";
+  addUser(t);
+  MS.push({role:"user",content:t});
+  document.getElementById("csugg").style.display="none";
+  showTyping();
+  try{
+    // Use server-side proxy to call Anthropic API securely
+    var res=await fetch(window._BASE+"chatbot-proxy.php",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        system:SYSTEM,
+        messages:MS.slice(-14)
+      }),
+      credentials:"same-origin"
+    });
+    var d=await res.json();
+    hideTyping();
+    if(!res.ok){
+      addBot("I had trouble responding. Please try again.");
+      return;
+    }
+    var reply=d.content&&d.content[0]&&d.content[0].text
+      ?d.content[0].text
+      :"I didn't get a response. Please try again.";
+    MS.push({role:"assistant",content:reply});
+    addBot(reply);
+  }catch(e){
+    hideTyping();
+    addBot("Connection error. Please check you are running on a local server (XAMPP) and try again.");
+    console.error("Chatbot error:",e);
+  }
+}
+
+function addUser(t){
+  var el=document.createElement("div");
+  el.className="cb user";
+  el.textContent=t;
+  document.getElementById("cmsgs").appendChild(el);
+  scrollD();
+}
+
+function addBot(t){
+  var el=document.createElement("div");
+  el.className="cb bot";
+  // Convert line breaks and basic markdown
+  el.innerHTML=t
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")
+    .replace(/•/g,"•")
+    .replace(/\n/g,"<br>");
+  document.getElementById("cmsgs").appendChild(el);
+  scrollD();
+}
+
+function showTyping(){
+  isTyping=true;
+  document.getElementById("csend").disabled=true;
+  tel=document.createElement("div");
+  tel.className="cb typing";
+  tel.innerHTML='<div class="td"></div><div class="td"></div><div class="td"></div>';
+  document.getElementById("cmsgs").appendChild(tel);
+  scrollD();
+}
+
+function hideTyping(){
+  isTyping=false;
+  document.getElementById("csend").disabled=false;
+  if(tel&&tel.parentNode)tel.parentNode.removeChild(tel);
+  tel=null;
+}
+
+function scrollD(){
+  var m=document.getElementById("cmsgs");
+  m.scrollTop=m.scrollHeight;
+}
+
+window.toggleChat=toggleChat;
+window.qm=qm;
+window.sendMsg=sendMsg;
+})();
+</script>

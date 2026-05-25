@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Pharmacist Dashboard — PharmaConnect Rwanda</title>
+<link rel="stylesheet" href="../../css/fa/all.min.css?v=3.1">
+<link rel="stylesheet" href="../../css/style.css?v=3.1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif!important;background:#f0f4f8!important;color:#1e2532!important;margin:0!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e2e8f0!important}
+.page-wrap,.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+.auth-layout{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.auth-right{background:#fff;border-radius:18px;padding:40px;max-width:440px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+.auth-left{display:none}
+@media(min-width:900px){.auth-layout{display:grid;grid-template-columns:1fr 1fr}.auth-right{border-radius:0;box-shadow:none;padding:60px 54px}.auth-left{display:flex;flex-direction:column;justify-content:center;padding:60px 54px;background:linear-gradient(155deg,#001f6b,#0040cc,#1a6bff);color:#fff;min-height:100vh}}
+</style>
+</head><body>
+<header class="site-header" id="site-header"></header>
+<div class="page-wrap">
+  <div class="page-head">
+    <div>
+      <h1><span class="ico" style="background:#e8f0fe;color:#0052cc"><i class="fas fa-chart-bar"></i></span> Pharmacist Dashboard</h1>
+      <p class="page-sub" id="wc">Loading…</p>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="load()"><i class="fas fa-sync-alt"></i> Refresh</button>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card orange"><div class="stat-icon"><i class="fas fa-hourglass-half"></i></div><div><div class="stat-value" id="s1">—</div><div class="stat-label">Pending Orders</div></div></div>
+    <div class="stat-card blue"><div class="stat-icon"><i class="fas fa-check-circle"></i></div><div><div class="stat-value" id="s2">—</div><div class="stat-label">Approved</div></div></div>
+    <div class="stat-card teal"><div class="stat-icon"><i class="fas fa-money-bill-wave"></i></div><div><div class="stat-value" id="s3">—</div><div class="stat-label">Paid</div></div></div>
+    <div class="stat-card blue"><div class="stat-icon"><i class="fas fa-truck"></i></div><div><div class="stat-value" id="s4">—</div><div class="stat-label">Dispatched</div></div></div>
+    <div class="stat-card green"><div class="stat-icon"><i class="fas fa-check-double"></i></div><div><div class="stat-value" id="s5">—</div><div class="stat-label">Delivered</div></div></div>
+    <div class="stat-card red"><div class="stat-icon"><i class="fas fa-file-medical"></i></div><div><div class="stat-value" id="s6">—</div><div class="stat-label">Pending Rx</div></div></div>
+    <div class="stat-card amber"><div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div><div><div class="stat-value" id="s7">—</div><div class="stat-label">Low Stock</div></div></div>
+    <div class="stat-card purple"><div class="stat-icon"><i class="fas fa-coins"></i></div><div><div class="stat-value" id="s8">—</div><div class="stat-label">Today Revenue</div></div></div>
+    <div class="stat-card orange" id="sc-cancelled" style="display:none"><div class="stat-icon"><i class="fas fa-ban"></i></div><div><div class="stat-value" id="s9">0</div><div class="stat-label">⚠️ Cancelled Today</div></div></div>
+  </div>
+  <div class="section-title">Quick Actions</div>
+  <div class="quick-grid">
+    <button class="quick-btn" onclick="location.href='orders.html'"><i class="fas fa-clipboard-list"></i>Manage Orders</button>
+    <button class="quick-btn" onclick="location.href='prescriptions.html'"><i class="fas fa-file-medical"></i>Verify Rx</button>
+    <button class="quick-btn" onclick="location.href='inventory.html'"><i class="fas fa-warehouse"></i>Inventory</button>
+    <button class="quick-btn" onclick="location.href='messages.html'"><i class="fas fa-comments"></i>Messages</button>
+  </div>
+  <div class="section-title">Recent Orders — Action Required</div>
+  <div id="recent"></div>
+</div>
+<div class="modal-backdrop" id="rej-modal" style="display:none">
+  <div class="modal"><div class="modal-header"><span style="color:#c41e1e"><i class="fas fa-times-circle"></i> Reject Order</span><button class="modal-close" onclick="cm('rej-modal')">&times;</button></div>
+  <div class="modal-body"><input type="hidden" id="rej-id">
+    <p style="font-size:14px;color:#4a5568;margin-bottom:12px">Give the patient a clear reason:</p>
+    <textarea id="rej-reason" class="form-ctrl" rows="3" placeholder="e.g. Out of stock, prescription required…"></textarea>
+    <button class="btn btn-danger btn-full" style="margin-top:14px" onclick="submitRej()"><i class="fas fa-times"></i> Confirm Rejection</button>
+  </div></div>
+</div>
+<div id="_toasts"></div>
+<script src="../../js/shared.js?v=3.1"></script>
+<script>
+function onPageReady(){
+  if(!requireAuth('pharmacist'))return;
+  setText('wc','Welcome, '+APP.user.full_name+' · '+new Date().toLocaleDateString('en-RW',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  load();
+}
+async function load(){
+  var r=await api('get_dashboard_stats');
+  if(!r.success){document.getElementById('recent').innerHTML='<div class="state-box"><i class="fas fa-exclamation-triangle" style="color:#c41e1e"></i><p style="color:#c41e1e">'+esc(r.message)+'</p></div>';return;}
+  var d=r.data;
+  setText('s1',d.pending_orders); setText('s2',d.approved_orders); setText('s3',d.paid_orders);
+  setText('s4',d.dispatched_orders); setText('s5',d.delivered_orders);
+  setText('s6',d.pending_prescriptions); setText('s7',d.low_stock);
+  setText('s8',Number(d.revenue_today||0).toLocaleString()+' RWF');
+  var cancelled=parseInt(d.new_cancelled)||0;
+  if(cancelled>0){
+    setText('s9',cancelled);
+    document.getElementById('sc-cancelled').style.display='flex';
+  } else {
+    document.getElementById('sc-cancelled').style.display='none';
+  }
+  var r2=await api('get_ph_orders',{status:''}); var orders=(r2.data||[]).slice(0,8);
+  var el=document.getElementById('recent');
+  if(!orders.length){el.innerHTML='<div class="state-box"><i class="fas fa-inbox"></i><p>No orders yet — patients will appear here once they order from your pharmacy.</p></div>';return;}
+  var sm={pending:'badge-pending',approved:'badge-approved',rejected:'badge-rejected',paid:'badge-paid',dispatched:'badge-dispatched',delivered:'badge-delivered',cancelled:'badge-cancelled'};
+  el.innerHTML=orders.map(function(o){
+    var btns='<a href="orders.html" class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i> View</a>';
+    if(o.status==='pending') btns='<button class="btn btn-success btn-sm" onclick="upd('+o.id+',\'approved\')"><i class="fas fa-check"></i> Approve</button><button class="btn btn-danger btn-sm" onclick="openRej('+o.id+')"><i class="fas fa-times"></i> Reject</button>';
+    else if(o.status==='paid') btns='<button class="btn btn-primary btn-sm" onclick="upd('+o.id+',\'dispatched\')"><i class="fas fa-truck"></i> Dispatch</button>';
+    else if(o.status==='dispatched') btns='<button class="btn btn-success btn-sm" onclick="upd('+o.id+',\'delivered\')"><i class="fas fa-check-double"></i> Delivered</button>';
+    var isPaid=o.payment_status==='paid';
+    return '<div class="card">'+
+      '<div class="card-head">'+
+        '<div>'+
+          '<div style="font-weight:800;font-size:15px;color:#0b0f1a"><i class="fas fa-receipt" style="color:#0052cc;margin-right:6px"></i>#'+o.id+' — '+esc(o.patient_name)+'</div>'+
+          '<div style="font-size:12px;color:#4a5568;margin-top:3px">'+
+            '<i class="fas fa-phone" style="color:#8896ab"></i> '+esc(o.patient_phone||'N/A')+
+            ' &nbsp;·&nbsp; '+fmtDate(o.created_at)+
+            (o.delivery_address?' &nbsp;·&nbsp; <i class="fas fa-map-marker-alt" style="color:#8896ab"></i> '+esc(o.delivery_address):'')+
+          '</div>'+
+        '</div>'+
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">'+
+          '<span class="badge '+(sm[o.status]||'badge-pending')+'">'+fmtStatus(o.status)+'</span>'+
+          '<span class="badge '+(isPaid?'badge-paid':'badge-unpaid')+'">'+fmtStatus(o.payment_status)+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card-body">'+
+        '<div id="items-'+o.id+'" style="font-size:13px;color:#4a5568;margin-bottom:10px"><i class="fas fa-spinner fa-spin"></i> Loading items…</div>'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid #eef1f7">'+
+          '<span style="font-size:13px;color:#4a5568">'+o.item_count+' item(s)'+(o.rejection_reason?' · <span style="color:#c41e1e">'+esc(o.rejection_reason)+'</span>':'')+'</span>'+
+          '<span style="font-size:20px;font-weight:900;color:#0052cc">'+fmtPrice(o.total_amount)+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card-foot">'+btns+
+        '<a class="btn btn-ghost btn-sm" href="messages.html"><i class="fas fa-comments"></i> Message Patient</a>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+  // Load items for each order
+  orders.forEach(function(o){ loadItems(o.id); });
+}
+async function loadItems(oid){
+  var r=await api('get_order_detail',{order_id:oid});
+  var el=document.getElementById('items-'+oid); if(!el)return;
+  var items=r.items||[];
+  if(!items.length){el.innerHTML='<span style="color:#8896ab">No items</span>';return;}
+  el.innerHTML=items.map(function(i){
+    return '<span style="display:inline-flex;align-items:center;gap:5px;background:#eef1f7;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;margin:2px">'+
+      '<i class="fas fa-pills" style="color:#0052cc;font-size:10px"></i>'+esc(i.medicine_name)+' ×'+i.quantity+
+    '</span>';
+  }).join(' ');
+}
+function cm(id){document.getElementById(id).style.display='none';}
+async function upd(id,status){
+  var r=await api('update_order_status',{order_id:id,status:status});
+  if(r.success){toast('Order marked as '+status+' ✅','success');load();}else toast(r.message,'error');
+}
+function openRej(id){document.getElementById('rej-id').value=id;document.getElementById('rej-reason').value='';document.getElementById('rej-modal').style.display='flex';}
+async function submitRej(){
+  var id=document.getElementById('rej-id').value,reason=val('rej-reason');
+  if(!reason.trim()){toast('Please provide a reason for rejection','error');return;}
+  var r=await api('update_order_status',{order_id:id,status:'rejected',reason:reason});
+  if(r.success){toast('Order rejected','success');cm('rej-modal');load();}else toast(r.message,'error');
+}
+</script>
+</body></html>
